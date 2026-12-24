@@ -1,0 +1,11 @@
+24 December 2026 — staging verification
+Google Sheets: all three expected tabs and 35 header positions verified.
+Live Apps Script GET: HTTP 200 / expected POST-only response.
+Live POST leaderboard: ok:true, empty leaderboard.
+Live POST loadDraft with no token: denied.
+Live POST listSubmissions with no token: denied.
+9/9 local mocked backend tests passed.
+npm install succeeded; TypeScript lint and Vite production build passed.
+Node production startup (node --import tsx server.ts): frontend HTTP 200.
+Unauthenticated Node AI extract: HTTP 401 and correct sign-in response.
+Actual email OTP, student submission/review, Gemini credential and AI calls not tested. No student records written by these checks.

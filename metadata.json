@@ -1,0 +1,10 @@
+{
+  "name": "Resume2Hire 🚀 - Bootcamp Edition",
+  "description": "A comic-themed, AI-powered resume building platform specifically designed for Politeknik students to beat the ATS and get hired faster.",
+  "requestFramePermissions": [
+    "camera"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

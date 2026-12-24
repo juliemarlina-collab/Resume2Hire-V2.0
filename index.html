@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resume2Hire 🚀 - Bootcamp Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:ital,wght@0,400;0,700;1,700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'comic-blue': '#1D4ED8',
+                        'comic-red': '#E63946',
+                        'comic-yellow': '#FBBF24',
+                        'comic-teal': '#14B8A6',
+                        'comic-ink': '#0B0B0F',
+                        'comic-paper': '#FFF4D6',
+                    },
+                    fontFamily: {
+                        'head': ['Bangers', 'cursive'],
+                        'body': ['Comic Neue', 'cursive'],
+                    },
+                    boxShadow: {
+                        'comic': '8px 8px 0 0 #0B0B0F',
+                        'comic-hover': '4px 4px 0 0 #0B0B0F',
+                        'comic-active': '0px 0px 0 0 #0B0B0F',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #FFF4D6;
+            background-image: radial-gradient(#E5E7EB 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        .comic-box {
+            border: 4px solid #0B0B0F;
+            background-color: white;
+            box-shadow: 8px 8px 0 0 #0B0B0F;
+        }
+        .comic-btn {
+            border: 3px solid #0B0B0F;
+            transition: all 0.1s;
+            font-family: 'Bangers', cursive;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+        .comic-btn:hover {
+            transform: translate(-2px, -2px);
+            box-shadow: 6px 6px 0 0 #0B0B0F;
+        }
+        .comic-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 2px 2px 0 0 #0B0B0F;
+        }
+        .comic-input {
+            border: 3px solid #0B0B0F;
+            background-color: white;
+            font-family: 'Comic Neue', cursive;
+            font-weight: bold;
+        }
+        .comic-input:focus {
+            outline: none;
+            background-color: #FEF3C7;
+            box-shadow: 4px 4px 0 0 #0B0B0F;
+        }
+        .coach-float {
+            animation: float 3s ease-in-out infinite;
+        }
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+        .pop-animation {
+            animation: pop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes pop {
+            0% { transform: scale(0.8); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        .speech-bubble {
+            position: relative;
+            background: white;
+            border: 3px solid #000;
+            padding: 15px;
+            border-radius: 10px;
+        }
+        .speech-bubble:after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 20px;
+            width: 0;
+            height: 0;
+            border: 20px solid transparent;
+            border-top-color: #000;
+            border-bottom: 0;
+            margin-bottom: -20px;
+        }
+        .speech-bubble:before {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 23px;
+            width: 0;
+            height: 0;
+            border: 17px solid transparent;
+            border-top-color: white;
+            border-bottom: 0;
+            margin-bottom: -16px;
+            z-index: 1;
+        }
+
+        /* Mission Vault Fixes */
+        .missions-container {
+            height: auto;
+            max-height: calc(100vh - 280px); /* mobile safety */
+            overflow-y: auto;
+            padding-bottom: calc(140px + env(safe-area-inset-bottom));
+        }
+        
+        @media (min-width: 768px) {
+            .missions-container {
+                max-height: calc(100vh - 200px);
+                padding-bottom: 20px;
+            }
+        }
+
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.05);
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #0B0B0F;
+            border-radius: 10px;
+        }
+        
+        .footer-fixed {
+            padding-bottom: calc(20px + env(safe-area-inset-bottom));
+        }
+    </style>
+<script type="importmap">
+{
+  "imports": {
+    "react-dom/": "https://esm.sh/react-dom@^19.2.4/",
+    "react/": "https://esm.sh/react@^19.2.4/",
+    "react": "https://esm.sh/react@^19.2.4"
+  }
+}
+</script>
+
+</head>
+<body class="font-body text-comic-ink min-h-screen">
+    <div id="root"></div>
+<script type="module" src="/index.tsx"></script>
+</body>
+</html>

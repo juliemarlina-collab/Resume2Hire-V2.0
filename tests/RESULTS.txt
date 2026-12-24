@@ -1,0 +1,17 @@
+✔ legacy login and credential routes fail closed (8.124556ms)
+✔ only preauthorized regNo/email receives code; wrong code and replay denied (7.995461ms)
+✔ role separation, logout, token-bound writes (4.91472ms)
+✔ feedback preserved; stale status ignored; legacy mission names normalized (6.350157ms)
+✔ empty submissions denied; computed score; pending and approved immutable (10.352229ms)
+✔ AI quotas checked and only editable student sessions allowed (6.743761ms)
+✔ rejected drafts retain feedback through revision; older submission cannot be reviewed (6.869031ms)
+✔ preflight validates headers and duplicate roster entries without sending email (2.961361ms)
+✔ staging initialization protects the configured database (3.520295ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 301.902216
