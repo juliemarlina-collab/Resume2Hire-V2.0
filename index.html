@@ -148,10 +148,19 @@
         .footer-fixed {
             padding-bottom: calc(20px + env(safe-area-inset-bottom));
         }
+            @media print {
+            @page { size: A4; margin: 14mm; }
+            body { background: white !important; }
+            body * { visibility: hidden; }
+            #resume-print, #resume-print * { visibility: visible; }
+            #resume-print { position: absolute; left: 0; top: 0; width: 100%; min-height: 0 !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; background: white !important; }
+            #resume-print section { break-inside: avoid; }
+            #resume-print h3 { break-after: avoid; color: #111 !important; background: transparent !important; padding-left: 0 !important; }
+        }
     </style>
 
 
-  <script type="module" crossorigin src="/Resume2Hire-V2.0/assets/index-D6ozpul1.js"></script>
+  <script type="module" crossorigin src="/Resume2Hire-V2.0/assets/index-CGPrSO9Z.js"></script>
 </head>
 <body class="font-body text-comic-ink min-h-screen">
     <div id="root"></div>
