@@ -158,3 +158,120 @@
     #root *,#root *::before,#root *::after {animation:none!important;transition:none!important;scroll-behavior:auto!important;}
   }
 }
+
+/* Sign-in art direction: dedicated split layout, not a workspace banner. */
+@media screen {
+  #root main[data-view="auth"] {
+    display:grid;
+    grid-template-columns:minmax(0, .95fr) minmax(0, 1.05fr);
+    gap:0;
+    align-content:start;
+    align-items:stretch;
+    max-width:1120px;
+    padding:clamp(1rem, 3.5vw, 2.5rem) clamp(.9rem, 3vw, 2rem);
+  }
+  #root main[data-view="auth"] > .journey {grid-column:1/-1;margin-bottom:1rem;}
+  #root main[data-view="auth"] > .page-hero[data-hero="sign-in"] {
+    display:block;
+    position:relative;
+    height:auto;
+    min-height:440px;
+    background:#151515;
+    border:0;
+    border-bottom:6px solid var(--r2h-acid);
+    border-radius:0;
+    margin:0;
+    overflow:hidden;
+  }
+  #root main[data-view="auth"] > .page-hero[data-hero="sign-in"] .page-hero-photo {
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    max-height:none;
+    aspect-ratio:auto;
+    object-fit:cover;
+    object-position:50% 24%;
+    mask-image:none;
+    -webkit-mask-image:none;
+  }
+  #root main[data-view="auth"] > .page-hero[data-hero="sign-in"] .page-hero-word {
+    display:none;
+  }
+  #root main[data-view="auth"] > section {
+    width:100%;
+    max-width:none;
+    margin:0;
+    padding:0;
+    display:flex;
+    min-width:0;
+  }
+  #root main[data-view="auth"] > section > .comic-box {
+    display:flex;
+    flex-direction:column;
+    flex:1;
+    min-width:0;
+    max-width:none;
+    background:#fff;
+    border:1px solid #151515;
+    border-left:0;
+    border-bottom:6px solid var(--r2h-acid);
+    border-radius:0;
+    padding:clamp(1.25rem, 3.8vw, 3rem);
+    box-shadow:none;
+  }
+  #root main[data-view="auth"] > section h2 {
+    order:0;
+    text-align:left;
+    font-size:clamp(2rem,4vw,3.2rem);
+    letter-spacing:-.055em;
+    line-height:.98;
+    border:none;
+    padding:0;
+    margin:0 0 .85rem;
+  }
+  #root main[data-view="auth"] > section > .comic-box > p {
+    order:1;
+    font-size:.95rem;
+    font-weight:500;
+    line-height:1.5;
+    margin:0 0 1.1rem;
+    color:#48443F;
+  }
+  #root main[data-view="auth"] > section form {order:2;min-width:0;}
+  #root main[data-view="auth"] > section form label {
+    font-family:var(--r2h-body);font-size:.93rem;letter-spacing:0;font-weight:700;
+  }
+  #root main[data-view="auth"] > section form .comic-input {
+    font-size:1rem;min-height:46px;margin-top:.35rem;
+  }
+  #root main[data-view="auth"] > section form .comic-btn {
+    background:var(--r2h-acid);color:var(--r2h-ink);
+    font-size:1rem;min-height:49px;padding:.85rem 1rem;
+  }
+  #root main[data-view="auth"] .signin-help {
+    order:3;
+    list-style:disc;
+    margin:1.2rem 0 0;
+    padding:.95rem .9rem .95rem 1.9rem;
+    border-top:1px solid #D8D5CB;
+    background:#FAF7E8;
+    font-size:.82rem;
+    line-height:1.45;
+    color:#48443F;
+  }
+  #root main[data-view="auth"] .signin-help li {margin:.15rem 0;}
+  @media (max-width:700px) {
+    #root main[data-view="auth"] {display:block;max-width:520px;padding:.9rem .8rem 1.5rem;}
+    #root main[data-view="auth"] > .page-hero[data-hero="sign-in"] {
+      height:clamp(150px,40vw,220px);min-height:0;border-bottom:4px solid var(--r2h-acid);
+    }
+    #root main[data-view="auth"] > .page-hero[data-hero="sign-in"] .page-hero-photo {object-position:50% 5%;}
+    #root main[data-view="auth"] > section {display:block;margin:0;}
+    #root main[data-view="auth"] > section > .comic-box {
+      border:1px solid #151515;border-top:0;border-bottom:4px solid var(--r2h-acid);padding:1.2rem;
+    }
+    #root main[data-view="auth"] > section h2 {font-size:clamp(1.8rem,7.5vw,2.5rem);}
+    #root main[data-view="auth"] .signin-help {font-size:.8rem;}
+  }
+}
