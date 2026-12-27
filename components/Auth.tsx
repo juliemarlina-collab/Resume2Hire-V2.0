@@ -1,15 +1,15 @@
 import {notify} from './Notices';
 import React,{useState} from 'react';
 import {ApiService} from '../services/apiService';
-interface AuthProps {onLogin:(regNo:string,email:string,code:string)=>Promise<void>}
+interface AuthProps {onLogin:(regNo:string,email:string,code:string,remember:boolean)=>Promise<void>}
 const Auth:React.FC<AuthProps>=({onLogin})=>{
   const [regNo,setRegNo]=useState(''), [email,setEmail]=useState(''), [code,setCode]=useState('');
-  const [sent,setSent]=useState(false), [busy,setBusy]=useState(false), [message,setMessage]=useState(''), [error,setError]=useState('');
+  const [sent,setSent]=useState(false), [busy,setBusy]=useState(false), [remember,setRemember]=useState(false), [message,setMessage]=useState(''), [error,setError]=useState('');
   const valid=/^[A-Z0-9-]{8,30}$/i.test(regNo.trim())&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
   const request=async(e:React.FormEvent)=>{
     e.preventDefault();setBusy(true);setError('');
     try {
-      if(sent) await onLogin(regNo,email,code);
+      if(sent) await onLogin(regNo,email,code,remember);
       else {const result=await ApiService.requestCode(regNo,email);setMessage(result.message);setSent(true);notify({title:'Check your email',text:'If your details are on the class list, we sent an 8-character code. Check Spam too.'});}
     }catch(err){setError(err instanceof Error?err.message:'Sign-in failed.');}
     finally{setBusy(false);}
@@ -29,6 +29,7 @@ const Auth:React.FC<AuthProps>=({onLogin})=>{
         {sent&&<><p role="status" className="text-sm font-bold">{message}</p><label className="block font-head text-lg">Email verification code
           <input className="comic-input block w-full p-3 rounded-xl" value={code} onChange={e=>setCode(e.target.value.toUpperCase())} disabled={busy} required maxLength={8} autoComplete="one-time-code"/>
         </label></>}
+        <label className="flex items-start gap-2 text-sm font-bold"><input className="mt-1" type="checkbox" checked={remember} disabled={busy} onChange={e=>setRemember(e.target.checked)}/> Keep me signed in on this device for 6 hours. Do not tick this on a shared or lab computer.</label>
         {error&&<p role="alert" className="text-sm font-bold text-comic-red">{error}</p>}
         <button className="comic-btn w-full p-4 bg-comic-yellow rounded-xl text-2xl disabled:opacity-50" disabled={busy||!valid||(sent&&!/^[A-F0-9]{8}$/.test(code.trim()))}>{busy?'PLEASE WAIT...':sent?'VERIFY & ENTER →':'SEND SIGN-IN CODE →'}</button>
         {sent&&<button type="button" disabled={busy} onClick={()=>{setSent(false);setCode('');setMessage('');setError('');}} className="underline font-bold text-sm">Change account / request another code</button>}

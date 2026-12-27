@@ -40,10 +40,18 @@ const Dashboard:React.FC<Props>=({user,data,onNavigate,onUpdateResume})=>{
     }
   };
   const items=preview?buildReviewItems(preview):[];
-  const [stage,setStage]=useState(0),[imported,setImported]=useState<ModuleId[]>([]);
-  const STEPS=['Get ready','Job ad','Certificates','Old resume','Review & build'];
-  const done=[privacyReady,hasJobEvidence(data.evidence),imported.includes('B'),imported.includes('C'),false];
-  const goTo=(n:number)=>{setStage(n);requestAnimationFrame(()=>document.getElementById('prepare-wizard-nav')?.scrollIntoView({block:'start',behavior:'smooth'}));};
+  const [stage,setStage]=useState(-1),[imported,setImported]=useState<ModuleId[]>([]);
+  const STEPS=['Get ready','Job ad','Certificates','Old resume','Build my resume'];
+  const done=[privacyReady,hasJobEvidence(data.evidence),imported.includes('B'),imported.includes('C'),!!(data.objective?.trim()&&data.skills?.trim())];
+  const REQUIRED=[0,1,4],doneCount=REQUIRED.filter(i=>done[i]).length;
+  const HINTS=['Tick 3 privacy boxes','Add your job ad using AI','Only if you have certificates','Only if you have an old resume','Answer the AI interview, then import'];
+  const goTo=(n:number)=>{setStage(n);requestAnimationFrame(()=>document.getElementById('sec-head-'+n)?.scrollIntoView({block:'start',behavior:'smooth'}));};
+  const head=(n:number)=><button type="button" id={'sec-head-'+n} className={'r2h-acc'+(done[n]?' done':'')} aria-expanded={stage===n} disabled={busy} onClick={()=>stage===n?setStage(-1):goTo(n)}>
+    <span className="r2h-acc-num">{done[n]?'✓':n+1}</span><span className="r2h-acc-title"><strong>{STEPS[n]}</strong><small>{HINTS[n]}</small></span>
+    <span className="r2h-acc-status">{done[n]?'Done':REQUIRED.includes(n)?'To do':'Optional'}</span><span aria-hidden="true">{stage===n?'▲':'▼'}</span></button>;
+  const howTo=(steps:React.ReactNode[])=><div className="r2h-howto"><h3>What to do</h3><ol>{steps.map((step,i)=><li key={i}>{step}</li>)}</ol></div>;
+  const aiLinks=privacyReady&&<span className="r2h-ai-links">{Object.entries(links).map(([name,url])=><a key={name} href={url} target="_blank" rel="noopener noreferrer">{name} ↗</a>)}</span>;
+  const nextButton=(n:number)=><button type="button" className="r2h-acc-next" disabled={busy} onClick={()=>goTo(n)}>Next: {STEPS[n]} →</button>;
   const saveModule=async(mode:ModuleId,found:ReviewItem[],picked:string[])=>{
     if(locked||busy||!privacyReady)throw Error('Draft locked or privacy checks incomplete.');
     setBusy(true);
@@ -68,7 +76,7 @@ const Dashboard:React.FC<Props>=({user,data,onNavigate,onUpdateResume})=>{
       <h3 className="font-head text-2xl">{title}</h3><p className="text-sm">{help}</p>
       <textarea aria-label={title} readOnly disabled={!ready} value={text} rows={5} className={inputClass+' text-sm font-mono disabled:bg-gray-50 disabled:opacity-80'}/>
       <button className={btn+' bg-comic-blue text-white w-full sm:w-auto'} disabled={!ready||busy} onClick={()=>copyModule(id,text,ready)}>{buttonLabel}</button>
-      {!ready&&<p className="text-sm font-bold text-comic-blue">{!privacyReady?'Complete the privacy checkpoint above to unlock copying.':!promptReady?'Confirm the job-ad details in Module A first.':'Select this optional module above to enable its prompt.'}</p>}
+      {!ready&&<p className="text-sm font-bold text-comic-blue">{!privacyReady?'Complete the privacy checkpoint above to unlock copying.':!promptReady?'Tick the job-ad confirmation above first.':'Select this optional module above to enable its prompt.'}</p>}
       {copyStatus[id]&&<p role="status" className="text-sm font-bold text-comic-blue">{copyStatus[id]}</p>}
     </div>
   );
@@ -112,10 +120,12 @@ const Dashboard:React.FC<Props>=({user,data,onNavigate,onUpdateResume})=>{
     <div className="grid gap-4 mt-4">{field('jobTitle','Job title','')}{field('company','Employer','')}{field('jobAdUrl','Job advertisement URL','')}{field('jobRequirements','Job requirements','',true)}{field('oldResumeUrl','Existing resume link','')}{field('certificatesUrl','Certificate folder link','')}</div>
     <button className={btn+' bg-comic-yellow mt-5'} onClick={()=>onNavigate(AppView.BOOTCAMP)}>VIEW MISSION STATUS</button></div>:
     <>
-      <nav id="prepare-wizard-nav" aria-label="Preparation steps">
-        <p className="r2h-wizard-step">PREPARE · {stage+1} OF 5</p>
-        <div className="r2h-wizard-tabs">{STEPS.map((title,i)=><button type="button" key={title} disabled={busy} className={done[i]?'done':''} aria-current={stage===i?'step':undefined} onClick={()=>goTo(i)}>{title}</button>)}</div>
+      <nav id="prepare-wizard-nav" aria-label="Your progress">
+        <p className="r2h-wizard-step">YOUR PROGRESS · {doneCount} OF 3 REQUIRED STEPS DONE</p>
+        <div className="r2h-bar" role="progressbar" aria-valuemin={0} aria-valuemax={3} aria-valuenow={doneCount}><span style={{width:doneCount/3*100+'%'}}/></div>
+        <p className="r2h-acc-hint">Tap a step to open it. Tap again to close it.</p>
       </nav>
+      {head(0)}
       <div id="r2h-setup" hidden={stage!==0} className={panel+' space-y-5'}>
         <h2 className="font-head text-3xl">Your preparation kit</h2>
         <p>The job ad tells us what the employer wants. Your certificates, previous resume and interview answers tell us what you can honestly offer.</p>
@@ -134,22 +144,58 @@ const Dashboard:React.FC<Props>=({user,data,onNavigate,onUpdateResume})=>{
         {['I checked the documents and removed IC numbers, addresses and private contact details (or I am entering safe text only).','I will not send my photo, private referee details, signatures or unredacted document links to an external AI.','I will share only relevant, redacted facts and check the AI’s suggestions against my own evidence.'].map((label,i)=><label key={i} className="flex items-start gap-3 p-3 rounded-lg bg-comic-paper font-bold text-sm"><input className="mt-1" type="checkbox" checked={privacy[i]} disabled={busy} onChange={e=>{setPrivacy(prev=>prev.map((x,j)=>i===j?e.target.checked:x));setConfirmed(false);}}/>{label}</label>)}
         {!privacyReady&&<p className="font-bold text-comic-red text-sm">Confirm all three checks to unlock the AI prompt and import. Manual resume building remains available.</p>}
       </div>
+      {privacyReady&&nextButton(1)}
       </div>
+        {head(1)}
         <section id="module-a" hidden={stage!==1} className="scroll-mt-24 space-y-4 bg-sky-50 border-2 border-black rounded-xl p-4 md:p-6">
         {lockNote}
-        <div className="flex flex-wrap items-start gap-3"><span className="font-head bg-comic-blue text-white px-4 py-2 rounded-xl text-3xl">A</span><div className="min-w-0 flex-1"><p className="font-bold text-sm uppercase text-comic-blue">Required</p><h2 className="font-head text-3xl">Module A — Job Advertisement Analyser</h2><p>Record what the employer wants. The link and pasted requirements will be included in your master AI prompt.</p></div></div>
-        <div className="grid md:grid-cols-2 gap-3 text-sm"><div className="bg-white border rounded p-3"><strong>What to provide</strong><p>A suitable entry-level job ad related to your diploma. Use a public HTTPS link, paste the text, or keep a screenshot for your AI if the link cannot be read.</p></div><div className="bg-white border rounded p-3"><strong>What AI extracts</strong><p>Target role, employer, qualifications, responsibilities and all relevant keywords from the actual advertisement, matched against your evidence.</p></div></div>
+        {howTo([<>Tap <b>Copy request</b> below.</>,<>Open your AI and paste it, <b>together with your job ad</b> (screenshot or text). Send. {aiLinks}</>,<>Copy the AI’s reply, paste it in the box below, then tap <b>Check response</b>.</>,<>Tick <b>This matches my job ad</b>, then tap <b>Import &amp; save</b>.</>])}
+        <ModuleImport mode="A" onPrivacy={privacyReady?undefined:()=>goTo(0)} enabled={privacyReady} busy={busy} onSave={saveModule}/>
+        <details className="r2h-more"><summary>More options: type the job details yourself</summary>
         <div className="grid md:grid-cols-2 gap-4">{field('jobTitle','Target job title','e.g. Junior Accounts Assistant')}{field('company','Employer','e.g. ABC Sdn Bhd')}</div>
         {field('jobAdUrl','Job advertisement link (HTTPS)','https://...')}
-        <p className="text-sm text-comic-blue font-bold">The public job-ad link and any advertisement text entered below are automatically included in the AI prompt after you confirm sharing. No need to paste the link twice.</p>
         {field('jobRequirements','Job requirements (paste from the ad)','Paste essential qualifications, skills and responsibilities...',true)}
-        <p className="text-sm font-bold text-comic-blue">Required: a job-ad link or its requirements. You will also need at least seven distinct keywords from the ad, with no need to stop at seven (choose a more detailed ad if it has fewer; never invent keywords), your own professional photo and two referees with permission. Old resume and certificates are optional.</p>
-        <p className="text-xs font-bold">AI must use the actual advertisement; choose a more detailed one if it contains fewer than seven useful terms.</p>
+        <button type="button" className={btn+' bg-white'} disabled={busy} onClick={()=>save()}>SAVE JOB DETAILS</button>
+        </details>
+        {done[1]&&nextButton(2)}
+        </section>
+        {head(2)}
+        <section id="module-b" hidden={stage!==2} className="scroll-mt-24 bg-green-50 space-y-4 border-2 border-black p-4 md:p-6 rounded-xl">
+          {lockNote}
+          <div className="flex flex-wrap gap-2"><button disabled={busy} aria-pressed={cert} onClick={()=>changeDocuments('certificate',true)} className={'border-2 border-black rounded-lg p-3 font-bold '+(cert?'bg-comic-yellow':'bg-white')}>I have certificates</button><button disabled={busy} aria-pressed={!cert} onClick={()=>changeDocuments('certificate',false)} className={'border-2 border-black rounded-lg p-3 font-bold '+(!cert?'bg-comic-yellow':'bg-white')}>None / skip for now</button></div>
+          {cert?howTo([<>Tap <b>Copy request</b> below.</>,<>Paste it in the <b>same AI chat</b> and attach your certificates (IC number covered). Send. {aiLinks}</>,<>Copy the AI’s reply, paste it in the box below, then tap <b>Check response</b>.</>,<>Tick the correct items and “I checked”, then tap <b>Import &amp; save</b>.</>]):<p className="bg-white p-3 rounded text-sm">No certificates? That’s fine. Skip this step.</p>}
+          <ModuleImport mode="B" onPrivacy={privacyReady?undefined:()=>goTo(0)} enabled={privacyReady&&cert} busy={busy} onSave={saveModule}/>
+          <details className="r2h-more"><summary>More options and examples</summary>
+          {cert?<><div className="grid md:grid-cols-2 gap-3 text-sm"><div className="bg-white border rounded p-3"><strong>What to provide</strong><ul className="list-disc pl-5 mt-1"><li>Redacted certificate PDF, photo or typed details.</li><li>Programme title, organiser, year, actual participation or award.</li><li>What you did or learned during the programme.</li></ul><p className="mt-2">Attach to the same external AI conversation when Module B is requested. Use one or more certificates.</p></div><div className="bg-white border rounded p-3"><strong>What AI extracts</strong><p>Translated programme titles, dates, roles and supported achievements. Assign to education, curricular activities, projects or real skills.</p><p className="mt-2"><strong>Example:</strong> Sijil Penyertaan Bengkel Excel → Excel Workshop — Participant. Add a bullet about formulas only if you genuinely practised them.</p></div></div></>:<p className="bg-white p-3 rounded text-sm">No certificates? You can still include truthful activities and coursework from your interview answers. Module B will be skipped.</p>}
+          {field('certificatesUrl','Certificate folder link (optional, lecturer review only)','https://drive.google.com/...')}
+          <p className="text-xs">Keep your original certificate folder private. Resume2Hire never forwards this link to the AI.</p>
+          {modulePrompt('b','Module B — Ready-to-copy certificate prompt',MODULE_B_MESSAGE,promptReady&&cert,'Select “I have certificates”, then paste this message into the SAME AI chat and attach your redacted certificate copies (or safe extracts). Skip if none.','COPY MODULE B PROMPT')}
+          </details>
+          {nextButton(3)}
+        </section>
+        {head(3)}
+        <section id="module-c" hidden={stage!==3} className="scroll-mt-24 bg-purple-50 space-y-4 border-2 border-black p-4 md:p-6 rounded-xl">
+          {lockNote}
+          <div className="flex flex-wrap gap-2"><button disabled={busy} aria-pressed={oldResume} onClick={()=>changeDocuments('resume',true)} className={'border-2 border-black rounded-lg p-3 font-bold '+(oldResume?'bg-comic-yellow':'bg-white')}>I have a previous resume</button><button disabled={busy} aria-pressed={!oldResume} onClick={()=>changeDocuments('resume',false)} className={'border-2 border-black rounded-lg p-3 font-bold '+(!oldResume?'bg-comic-yellow':'bg-white')}>First resume / skip for now</button></div>
+          {oldResume?howTo([<>Tap <b>Copy request</b> below.</>,<>Paste it in the <b>same AI chat</b> and attach your old resume (private details removed). Send. {aiLinks}</>,<>Copy the AI’s reply, paste it in the box below, then tap <b>Check response</b>.</>,<>Tick the correct items and “I checked”, then tap <b>Import &amp; save</b>.</>]):<p className="bg-white p-3 rounded text-sm">No old resume? That’s fine. Skip this step.</p>}
+          <ModuleImport mode="C" onPrivacy={privacyReady?undefined:()=>goTo(0)} enabled={privacyReady&&oldResume} busy={busy} onSave={saveModule}/>
+          <details className="r2h-more"><summary>More options and examples</summary>
+          {oldResume?<div className="grid md:grid-cols-2 gap-3 text-sm"><div className="bg-white border rounded p-3"><strong>What to provide</strong><p>Redacted old resume as PDF, screenshot or copied text. A Malay resume is fine. Remove phone, address, IC, email and referee contacts before uploading it to the same AI chat.</p></div><div className="bg-white border rounded p-3"><strong>What AI enhances</strong><p>Translate into professional English; improve education, skills, projects, activities, work experience and objective. Ask about conflicts and remove duplicate claims.</p></div></div>:<p className="bg-white p-3 rounded text-sm">No previous resume? The AI will build your first resume using genuine details from your interview.</p>}
+          {field('oldResumeUrl','Previous resume link (optional, lecturer review only)','https://drive.google.com/...')}
+          <p className="text-xs">Keep the original resume private. Its Drive link is never included in your AI prompt.</p>
+          {modulePrompt('c','Module C — Ready-to-copy previous resume prompt',MODULE_C_MESSAGE,promptReady&&oldResume,'Select “I have a previous resume”, then paste this message into the SAME AI chat and attach your redacted old resume (or paste safe text). Skip if none.','COPY MODULE C PROMPT')}
+          </details>
+          {nextButton(4)}
+        </section>
+      {head(4)}
+      <div hidden={stage!==4} className="space-y-6">
+        {lockNote}
+        {howTo([<>Copy the <b>interview prompt</b>, paste it in your AI chat and answer its questions.</>,<>When the interview is finished, copy the <b>final JSON request</b> and paste it in the same chat.</>,<>Copy the AI’s reply, paste it under <b>AI response</b>, then tap <b>CHECK MY RESPONSE</b>.</>,<>Tick the correct entries, import them, then tap <b>START BUILDING</b>.</>])}
         <div id="prompt-a" className="scroll-mt-28 bg-white border-2 border-black rounded-xl p-4 space-y-3">
-          <h3 className="font-head text-2xl">Module A — Ready-to-copy AI master prompt</h3>
+          <h3 className="font-head text-2xl">Ready-to-copy AI master prompt</h3>
           <label className="block font-bold text-sm">AI assistant<select className={inputClass} value={platform} onChange={e=>setPlatform(e.target.value as keyof typeof links)}>{Object.keys(links).map(k=><option key={k}>{k}</option>)}</select></label>
           <div className="grid grid-cols-3 gap-2 text-center text-xs font-bold"><div className="bg-sky-100 rounded p-2">A · Job ad</div><div className={cert?'bg-green-100 rounded p-2':'bg-gray-100 rounded p-2'}>B · {cert?'Include':'Skip'}</div><div className={oldResume?'bg-purple-100 rounded p-2':'bg-gray-100 rounded p-2'}>C · {oldResume?'Include':'Skip'}</div></div>
-          <p className="text-sm">Copy this master prompt ONCE, then paste it into a new chat. The AI processes Module A, prompts you for any selected Modules B and C, and interviews you. You can also add Modules B and C later via their own prompts in the SAME chat. Attach documents only when requested. Continue in the SAME chat. If the AI cannot read the advertisement, paste its text or attach a redacted screenshot.</p>
+          <p className="text-sm">Copy this prompt and paste it into your AI chat (the SAME chat you used before). The AI interviews you. Attach documents only when requested. If the AI cannot read the advertisement, paste its text or attach a redacted screenshot.</p>
           <div className="bg-comic-paper border-2 border-black rounded-xl p-3 space-y-3">
             <h3 className="font-bold">What will be included in your AI prompt?</h3>
             {evidence.jobAdUrl.trim()&&<label className="flex gap-2 items-start text-sm"><input type="checkbox" checked={includeJobLink} disabled={busy} onChange={e=>{setIncludeJobLink(e.target.checked);setJobShareConfirmed(false);setCopied('');}}/> Include my public job advertisement link</label>}
@@ -162,34 +208,10 @@ const Dashboard:React.FC<Props>=({user,data,onNavigate,onUpdateResume})=>{
             <p className="text-xs font-bold">Your photo, private Drive links, login details and references are not included.</p>
             <label className="flex gap-2 items-start text-sm font-bold"><input type="checkbox" checked={jobShareConfirmed} disabled={busy||!privacyReady||!contextReady} onChange={e=>{setJobShareConfirmed(e.target.checked);setCopied('');}}/> I checked that the job-ad details above are safe to share with my chosen AI assistant. Any included link is public.</label>
           </div>
-          <div className="flex flex-wrap gap-3"><button disabled={!promptReady||busy} onClick={()=>copy()} className={btn+' bg-comic-blue text-white'}>COPY MODULE A / MASTER PROMPT</button>{promptReady&&<a className={btn+' bg-comic-yellow'} href={links[platform]} target="_blank" rel="noopener noreferrer">OPEN {platform} ↗</a>}</div>
+          <div className="flex flex-wrap gap-3"><button disabled={!promptReady||busy} onClick={()=>copy()} className={btn+' bg-comic-blue text-white'}>COPY INTERVIEW PROMPT</button>{promptReady&&<a className={btn+' bg-comic-yellow'} href={links[platform]} target="_blank" rel="noopener noreferrer">OPEN {platform} ↗</a>}</div>
           {!promptReady&&<p className="font-bold text-sm text-comic-blue">Preview only: complete the privacy checkpoint, supply an advertisement and confirm its details to include the actual job ad and unlock copying.</p>}
           {copied&&<p role="status" className="text-sm font-bold text-comic-blue">{copied}</p>}<label className="block font-bold text-sm">Ready-to-copy master AI prompt<textarea aria-label="Copyable prompt" value={promptReady?prompt:buildPrompt(oldResume,cert)} readOnly disabled={!promptReady} rows={8} className={inputClass+' font-mono text-xs disabled:bg-gray-50'}/></label>
         </div>
-        <ModuleImport mode="A" enabled={privacyReady} busy={busy} onSave={saveModule}/>
-        </section>
-        <section id="module-b" hidden={stage!==2} className="scroll-mt-24 bg-green-50 space-y-4 border-2 border-black p-4 md:p-6 rounded-xl">
-          {lockNote}
-          <div className="flex items-start gap-3"><span className="font-head bg-comic-teal text-white px-4 py-2 rounded-xl text-3xl">B</span><div className="min-w-0 flex-1"><p className="font-bold text-sm uppercase">Optional</p><h2 className="font-head text-3xl">Module B — Certificate Translator &amp; Achievement Extractor</h2><p>From Form 4 onwards, including polytechnic programmes and activities.</p></div></div>
-          <div className="flex flex-wrap gap-2"><button disabled={busy} aria-pressed={cert} onClick={()=>changeDocuments('certificate',true)} className={'border-2 border-black rounded-lg p-3 font-bold '+(cert?'bg-comic-yellow':'bg-white')}>I have certificates</button><button disabled={busy} aria-pressed={!cert} onClick={()=>changeDocuments('certificate',false)} className={'border-2 border-black rounded-lg p-3 font-bold '+(!cert?'bg-comic-yellow':'bg-white')}>None / skip for now</button></div>
-          {cert?<><div className="grid md:grid-cols-2 gap-3 text-sm"><div className="bg-white border rounded p-3"><strong>What to provide</strong><ul className="list-disc pl-5 mt-1"><li>Redacted certificate PDF, photo or typed details.</li><li>Programme title, organiser, year, actual participation or award.</li><li>What you did or learned during the programme.</li></ul><p className="mt-2">Attach to the same external AI conversation when Module B is requested. Use one or more certificates.</p></div><div className="bg-white border rounded p-3"><strong>What AI extracts</strong><p>Translated programme titles, dates, roles and supported achievements. Assign to education, curricular activities, projects or real skills.</p><p className="mt-2"><strong>Example:</strong> Sijil Penyertaan Bengkel Excel → Excel Workshop — Participant. Add a bullet about formulas only if you genuinely practised them.</p></div></div></>:<p className="bg-white p-3 rounded text-sm">No certificates? You can still include truthful activities and coursework from your interview answers. Module B will be skipped.</p>}
-          {field('certificatesUrl','Certificate folder link (optional, lecturer review only)','https://drive.google.com/...')}
-          <p className="text-xs">Keep your original certificate folder private. Resume2Hire never forwards this link to the AI.</p>
-          {modulePrompt('b','Module B — Ready-to-copy certificate prompt',MODULE_B_MESSAGE,promptReady&&cert,'Select “I have certificates”, then paste this message into the SAME AI chat and attach your redacted certificate copies (or safe extracts). Skip if none.','COPY MODULE B PROMPT')}
-          <ModuleImport mode="B" enabled={privacyReady&&cert} busy={busy} onSave={saveModule}/>
-        </section>
-        <section id="module-c" hidden={stage!==3} className="scroll-mt-24 bg-purple-50 space-y-4 border-2 border-black p-4 md:p-6 rounded-xl">
-          {lockNote}
-          <div className="flex items-start gap-3"><span className="font-head bg-purple-700 text-white px-4 py-2 rounded-xl text-3xl">C</span><div className="min-w-0 flex-1"><p className="font-bold text-sm uppercase">Optional</p><h2 className="font-head text-3xl">Module C — Previous Resume Translator &amp; Enhancer</h2><p>Refine existing content without inventing experience or repeating achievements.</p></div></div>
-          <div className="flex flex-wrap gap-2"><button disabled={busy} aria-pressed={oldResume} onClick={()=>changeDocuments('resume',true)} className={'border-2 border-black rounded-lg p-3 font-bold '+(oldResume?'bg-comic-yellow':'bg-white')}>I have a previous resume</button><button disabled={busy} aria-pressed={!oldResume} onClick={()=>changeDocuments('resume',false)} className={'border-2 border-black rounded-lg p-3 font-bold '+(!oldResume?'bg-comic-yellow':'bg-white')}>First resume / skip for now</button></div>
-          {oldResume?<div className="grid md:grid-cols-2 gap-3 text-sm"><div className="bg-white border rounded p-3"><strong>What to provide</strong><p>Redacted old resume as PDF, screenshot or copied text. A Malay resume is fine. Remove phone, address, IC, email and referee contacts before uploading it to the same AI chat.</p></div><div className="bg-white border rounded p-3"><strong>What AI enhances</strong><p>Translate into professional English; improve education, skills, projects, activities, work experience and objective. Ask about conflicts and remove duplicate claims.</p></div></div>:<p className="bg-white p-3 rounded text-sm">No previous resume? The AI will build your first resume using genuine details from your interview.</p>}
-          {field('oldResumeUrl','Previous resume link (optional, lecturer review only)','https://drive.google.com/...')}
-          <p className="text-xs">Keep the original resume private. Its Drive link is never included in your AI prompt.</p>
-          {modulePrompt('c','Module C — Ready-to-copy previous resume prompt',MODULE_C_MESSAGE,promptReady&&oldResume,'Select “I have a previous resume”, then paste this message into the SAME AI chat and attach your redacted old resume (or paste safe text). Skip if none.','COPY MODULE C PROMPT')}
-          <ModuleImport mode="C" enabled={privacyReady&&oldResume} busy={busy} onSave={saveModule}/>
-        </section>
-      <div hidden={stage!==4} className="space-y-6">
-        {lockNote}
         <div className="bg-comic-paper p-3 rounded-lg"><strong>Prepare separately for Resume2Hire:</strong> your professional photograph, two referees with permission and your personal contact details. Never send these to external AI.</div>
         <div id="smart-import" className={panel+' scroll-mt-24 space-y-4'}>
           <div className="flex gap-3"><Download size={32} aria-hidden="true"/><div><h2 className="font-head text-3xl">Final step — Consolidated Smart Import</h2><p>After Modules A–C and the interview, paste only the final combined JSON response from the same AI conversation. Do not import separate module analyses.</p></div></div>
@@ -203,6 +225,7 @@ const Dashboard:React.FC<Props>=({user,data,onNavigate,onUpdateResume})=>{
         {preview.omitted.length>0&&<p className="bg-comic-paper p-3 rounded">Incomplete or private information skipped: {preview.omitted.join(', ')}. Enter these manually as appropriate.</p>}
         <p>Tick only the entries you personally verified. Existing resume text is retained; selected new entries are appended, so edit your combined sections afterwards. Existing job details stay unchanged.</p>
         <div className="bg-comic-paper border-2 border-black rounded-xl p-3 font-bold">{selected.length} of {items.length} entries verified for import</div>
+        <div className="flex flex-wrap gap-3"><button type="button" disabled={busy||!privacyReady} className="underline font-bold" onClick={()=>{setSelected(items.map(i=>i.id));setConfirmed(false);}}>Tick all</button><button type="button" disabled={busy||!selected.length} className="underline font-bold" onClick={()=>{setSelected([]);setConfirmed(false);}}>Untick all</button></div>
         <div className="grid md:grid-cols-2 gap-3">{items.map(item=><label key={item.id} className={'block border-2 border-black rounded-xl p-4 '+(selected.includes(item.id)?'bg-green-50':'bg-white')}>
           <span className="flex items-start gap-2 font-bold"><input className="mt-1" type="checkbox" checked={selected.includes(item.id)} disabled={busy||!privacyReady} onChange={e=>{setSelected(old=>e.target.checked?[...old,item.id]:old.filter(x=>x!==item.id));setConfirmed(false);}}/>{item.label}</span>
           <p className="mt-2 whitespace-pre-wrap break-words text-sm">{item.text}</p>
@@ -218,11 +241,6 @@ const Dashboard:React.FC<Props>=({user,data,onNavigate,onUpdateResume})=>{
         <p className="font-bold text-sm">Prefer manual entry? Save your evidence and continue to the 8 missions.</p>
         <div className="flex flex-wrap gap-3"><button disabled={busy} className={btn+' bg-white'} onClick={()=>save()}>SAVE VAULT</button><button disabled={busy} className={btn+' bg-comic-red text-white'} onClick={()=>save(true)}>{busy?'SAVING...':'START BUILDING →'}</button></div>
       </div>
-      </div>
-      <div className="r2h-wizard-footer">
-        <button type="button" disabled={busy||stage===0} onClick={()=>goTo(stage-1)}>← Back</button>
-        <span>Step {stage+1} of 5</span>
-        {stage<4?<button type="button" disabled={busy} onClick={()=>goTo(stage+1)}>{(stage===2&&!cert)||(stage===3&&!oldResume)?'Skip →':'Next →'}</button>:<span>Review above</span>}
       </div>
     </>}
   </section>;

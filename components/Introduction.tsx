@@ -52,6 +52,7 @@ const Introduction: React.FC<IntroProps> = ({ onNavigate, user }) => {
            <p className="text-[10px] font-black uppercase text-gray-400 mt-4 tracking-widest italic">
              *Note: Have your job advertisement and optional resume and certificates ready.
            </p>
+           <button type="button" onClick={() => onNavigate(AppView.PRACTICE)} className="underline font-bold mt-4 min-h-[44px]">Not sure what goes in a resume? Try a practice one first</button>
         </div>
       </div>
     </section>
