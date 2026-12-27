@@ -1,4 +1,4 @@
-/** Resume2Hire Phase 1. Configure Script Properties before deploying. */
+/** Resume2Hire Phase 1.3 — first resume learning workshop. Retain existing Script Properties. */
 const CONFIG = { TABS: { STUDENTS: 'Students', DRAFTS: 'Drafts', SUBMISSIONS: 'Submissions' } };
 const MISSIONS = ['contact','objective','education','projects','work','activities','skills','references'];
 const SESSION_TTL = 21600;
@@ -20,12 +20,13 @@ function doPost(e) {
     const path = String(e.parameter.path || '');
     const body = JSON.parse(e.postData.contents || '{}');
     if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error('Invalid request.');
-    if (path === 'leaderboard') return respond({ok:true, leaderboard: leaderboard(getSS())});
+    if (path === 'leaderboard') return respond({ok:true, leaderboard: leaderboard(getSS(),body.scoreVersion)});
     lock = LockService.getScriptLock();
     lock.waitLock(15000);
     const ss = getSS();
     let result;
     switch (path) {
+      case 'capabilities': result={version:'1.3',evidenceReady:evidenceSchemaReady(ss)}; break;
       case 'requestCode': result = requestCode(ss, body); break;
       case 'verifyCode': result = verifyCode(ss, body); break;
       case 'lecturerLogin': result = lecturerLogin(body); break;
@@ -45,6 +46,8 @@ function doPost(e) {
       case 'submit': { const auth = authenticate(body.token,'student'); result = submitDraft(ss,auth.regNo,body.draft); break; }
       case 'listSubmissions': authenticate(body.token,'lecturer'); result = {submissions:listSubmissions(ss,body.status)}; break;
       case 'review': authenticate(body.token,'lecturer'); result=reviewSubmission(ss,body); break;
+      case 'quizSubmit': { const auth = authenticate(body.token,'student'); result = quizSubmit(ss,auth.regNo,body.answers); break; }
+      case 'quizBoard': { const auth = authenticate(body.token,'student'); result = quizBoard(ss,auth.regNo); break; }
       default: throw new Error('Unsupported request. Update the application.');
     }
     SpreadsheetApp.flush();
@@ -136,7 +139,7 @@ function normalizeMissions(value) {
   return out;
 }
 function draftMap(r) {
-  return {regNo:r[0],templateId:r[1],photoUrl:r[2],jobAdText:r[3],keywordsJson:r[4],missionsJson:JSON.stringify(normalizeMissions(parseJson(r[5],{}))),referencesJson:r[6],usedKeywordsJson:r[7],atsLiveJson:r[8],status:String(r[9]||'draft').toLowerCase(),lecturerFeedbackJson:r[10],updatedAt:r[11]};
+  return {regNo:r[0],templateId:r[1],photoUrl:r[2],jobAdText:r[3],keywordsJson:r[4],missionsJson:JSON.stringify(normalizeMissions(parseJson(r[5],{}))),referencesJson:r[6],usedKeywordsJson:r[7],atsLiveJson:r[8],status:String(r[9]||'draft').toLowerCase(),lecturerFeedbackJson:r[10],updatedAt:r[11],evidenceJson:r[12]||''};
 }
 function studentDraft(ss,reg) { const found=find(sheet(ss,'DRAFTS'),0,reg); return found?draftMap(found.data):null; }
 function latestSubmission(ss,reg) {
@@ -150,7 +153,7 @@ function studentProfile(ss,reg,token) {
     const sub=latestSubmission(ss,reg);
     if(!sub || String(sub[10]).toLowerCase()!==draft.status) throw new Error('Submission status mismatch. Contact lecturer.');
     // Read the immutable reviewed snapshot, never a subsequently modified draft.
-    draft={...draft,templateId:sub[4],photoUrl:sub[5],keywordsJson:sub[6],missionsJson:JSON.stringify(normalizeMissions(parseJson(sub[7],{}))),referencesJson:sub[8],atsLiveJson:sub[9],lecturerFeedbackJson:sub[13]};
+    draft={...draft,templateId:sub[4],photoUrl:sub[5],keywordsJson:sub[6],missionsJson:JSON.stringify(normalizeMissions(parseJson(sub[7],{}))),referencesJson:sub[8],atsLiveJson:sub[9],lecturerFeedbackJson:sub[13],evidenceJson:sub[14]||''};
   }
   return {student:{regNo:reg,fullName:r[1],email:r[2],program:r[3],heroName:'Hero',studentKey:token},draft};
 }
@@ -166,38 +169,93 @@ function validateDraft(d) {
   const photo=d.photoUrl||'';
   if(typeof photo!=='string'||photo.length>45000||(photo&&!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(photo))) throw new Error('Use a compressed JPEG/PNG portrait (under 33 KB).');
   if(!['classic','modern','compact'].includes(d.templateId)) throw new Error('Invalid template.');
-  const used=new Set(keywords.map(k=>k.text.trim().toLowerCase()).filter(k=>Object.values(missions).join(' ').toLowerCase().includes(k)));
-  const refs=missions.references.split('\n').filter(l=>l.includes('|')).length===2;
-  const score=(refs?20:0)+(photo?10:0)+(used.size>=7?40:0)+(MISSIONS.every(k=>missions[k].trim().length>20)?30:0);
-  return {missions,keywords,photo,template:d.templateId,score,refs};
+  return {missions,keywords,photo,template:d.templateId};
+}
+function hasResumeContent(v) {
+  return Boolean(v.trim()) && !/^no (formal |relevant )?(work experience|projects?|activities|references)( to include)?( yet)?\.?$/i.test(v.trim()) && !/^(?:tbd|n\/a|none|not applicable|\[.*\])$/i.test(v.trim());
+}
+function validReferees(text) {
+  const lines=(text||'').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>l.split('|').map(x=>x.trim()));
+  return lines.length===2 && lines.every(p=>p.length>=4 && p.slice(0,3).every(hasResumeContent) && /([\w.+-]+@[\w.-]+\.[a-z]{2,}|\d[\d ()-]{6,}\d)/i.test(p.slice(3).join(' '))) && lines[0][0].toLowerCase()!==lines[1][0].toLowerCase();
+}
+function readiness(m,e,photo,keywords) {
+  const contact=m.contact||'';
+  const name=contact.split('|')[0].trim();
+  const checks=[hasResumeContent(name)&&(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/i.test(contact)||/(?:\+?\d[\d ()-]{6,}\d)/.test(contact)),hasResumeContent(m.objective),hasResumeContent(m.education),hasResumeContent(m.skills),hasJobEvidence(e),!!photo,validReferees(m.references),new Set(keywords.map(k=>k.text.trim().toLowerCase()).filter(Boolean)).size>=7];
+  return {score:Math.round(checks.filter(Boolean).length/checks.length*100),scoreVersion:'1.3'};
+}
+
+const EVIDENCE_LIMITS={learningMode:7,jobTitle:200,company:200,jobAdUrl:2000,jobRequirements:10000,oldResumeUrl:2000,certificatesUrl:2000};
+function validateEvidence(raw) {
+  const e=parseJson(raw,null);
+  if(!e||typeof e!=='object'||Array.isArray(e))throw new Error('Invalid evidence data.');
+  const out={};
+  Object.keys(EVIDENCE_LIMITS).forEach(k=>{
+    const v=e[k]===undefined?(k==='learningMode'?'first':''):e[k];
+    if(typeof v!=='string'||v.length>EVIDENCE_LIMITS[k])throw new Error('Evidence text too long or invalid: '+k);
+    out[k]=v.trim();
+  });
+  if(!['first','upgrade'].includes(out.learningMode))throw new Error('Invalid learning mode.');
+  ['jobAdUrl','oldResumeUrl','certificatesUrl'].forEach(k=>{
+    if(!out[k])return;
+    // Do not fetch links. Only allow HTTPS URLs without userinfo or control characters.
+    const match=out[k].match(/^https:\/\/([A-Za-z0-9.-]+)(?::443)?(?:[/?#][^\s\\]*)?$/i);
+    if(!match || (k!=='jobAdUrl'&&!['drive.google.com','docs.google.com'].includes(match[1].toLowerCase())))throw new Error('Invalid HTTPS evidence link: '+k);
+  });
+  return out;
+}
+function evidenceSchemaReady(ss) {
+  return ['Drafts','Submissions'].every(name=>{
+    const tab=ss.getSheetByName(name), expected=PHASE1_HEADERS[name];
+    if(!tab)return false;
+    const actual=tab.getRange(1,1,1,expected.length).getValues()[0];
+    return expected.every((value,i)=>String(actual[i]||'').trim()===value);
+  });
+}
+function requireEvidenceSchema(ss) {
+  if(!evidenceSchemaReady(ss))throw new Error('Phase 1.2 spreadsheet setup required. Ask lecturer to run migratePhase12Evidence.');
+}
+function hasJobEvidence(e){return !!(e.jobAdUrl||e.jobRequirements.trim().length>=20);}
+function evidenceForDraft(raw,previous) {
+  const saved=previous&&previous[12]?previous[12]:'{}';
+  // Older frontends without evidenceJson preserve existing evidence.
+  return validateEvidence(raw.evidenceJson===undefined?saved:raw.evidenceJson);
 }
 function editable(status) { return ['draft','revising','rejected'].includes(status); }
 function saveDraft(ss,reg,raw) {
   const s=sheet(ss,'DRAFTS'), found=find(s,0,reg), prev=found?found.data:null;
   const status=prev?String(prev[9]||'draft').toLowerCase():'draft';
   if(!editable(status)) throw new Error('Resume is locked while pending or approved.');
+  requireEvidenceSchema(ss);
   const d=validateDraft(raw);
-  const row=[reg,d.template,d.photo,prev?prev[3]:'',JSON.stringify(d.keywords),JSON.stringify(d.missions),prev?prev[6]:'[]',prev?prev[7]:'{}',JSON.stringify({score:d.score}),status==='rejected'?'revising':status,prev?prev[10]:'[]',new Date()];
+  const evidence=evidenceForDraft(raw,prev);
+  const check=readiness(d.missions,evidence,d.photo,d.keywords);
+  const row=[reg,d.template,d.photo,prev?prev[3]:'',JSON.stringify(d.keywords),JSON.stringify(d.missions),prev?prev[6]:'[]',prev?prev[7]:'{}',JSON.stringify(check),status==='rejected'?'revising':status,prev?prev[10]:'[]',new Date(),JSON.stringify(evidence)];
   if(found) s.getRange(found.row,1,1,row.length).setValues([row]); else s.appendRow(row);
-  return {status:row[9],score:d.score};
+  return {status:row[9],score:check.score,version:'1.3'};
 }
 function submitDraft(ss,reg,raw) {
+  requireEvidenceSchema(ss);
   const d=validateDraft(raw);
-  if(!d.photo || !d.refs || d.score<60) throw new Error('Submission requires photo, exactly two references, and a readiness score of at least 60.');
+  const old=find(sheet(ss,'DRAFTS'),0,reg);
+  const evidence=evidenceForDraft(raw,old?old.data:null);
+  const check=readiness(d.missions,evidence,d.photo,d.keywords);
+  if(!hasJobEvidence(evidence))throw new Error('Add your job advertisement link or requirements in the Resource Vault before submission.');
+  if(check.score!==100) throw new Error('Complete all required checks, including your professional photo, two referees and seven distinct job-ad keywords before submitting.');
   // One lock covers validation, save and submission; no stale client status accepted.
   const latest=latestSubmission(ss,reg);
   if(latest && String(latest[10]).toLowerCase()==='pending') throw new Error('Submission already pending. Contact lecturer if statuses differ.');
   saveDraft(ss,reg,raw);
   const drafts=sheet(ss,'DRAFTS'), row=find(drafts,0,reg), sub=sheet(ss,'SUBMISSIONS');
   const attempt=latest?Number(latest[2])+1:1, id='SUB-'+Utilities.getUuid(), now=new Date();
-  sub.appendRow([id,reg,attempt,now,d.template,d.photo,JSON.stringify(d.keywords),JSON.stringify(d.missions),row.data[6],JSON.stringify({score:d.score}),'pending','','','[]']);
+  sub.appendRow([id,reg,attempt,now,d.template,d.photo,JSON.stringify(d.keywords),JSON.stringify(d.missions),row.data[6],JSON.stringify(check),'pending','','','[]',row.data[12]]);
   drafts.getRange(row.row,10).setValue('pending');
-  return {submissionId:id,score:d.score,status:'pending'};
+  return {submissionId:id,score:check.score,status:'pending',version:'1.3'};
 }
 function listSubmissions(ss,status) {
   const students=Object.fromEntries(rows(sheet(ss,'STUDENTS')).map(r=>[String(r[0]).trim().toUpperCase(),r]));
   return rows(sheet(ss,'SUBMISSIONS')).filter(r=>!status||String(r[10]).toLowerCase()===status).map(r=>({
-    submissionId:r[0],regNo:r[1],fullName:students[String(r[1]).trim().toUpperCase()]?.[1]||'',attemptNo:r[2],timestamp:r[3],templateId:r[4],photoUrl:r[5],keywordsJson:r[6],missionsJson:JSON.stringify(normalizeMissions(parseJson(r[7],{}))),referencesJson:r[8],atsLiveJson:r[9],atsScore:Number(parseJson(r[9],{}).score)||0,status:String(r[10]).toLowerCase(),reviewedAt:r[11],reviewer:r[12],lecturerFeedbackJson:r[13]
+    submissionId:r[0],regNo:r[1],fullName:students[String(r[1]).trim().toUpperCase()]?.[1]||'',attemptNo:r[2],timestamp:r[3],templateId:r[4],photoUrl:r[5],keywordsJson:r[6],missionsJson:JSON.stringify(normalizeMissions(parseJson(r[7],{}))),referencesJson:r[8],atsLiveJson:r[9],atsScore:Number(parseJson(r[9],{}).score)||0,status:String(r[10]).toLowerCase(),reviewedAt:r[11],reviewer:r[12],lecturerFeedbackJson:r[13],evidenceJson:r[14]||''
   }));
 }
 function reviewSubmission(ss,body) {
@@ -208,26 +266,69 @@ function reviewSubmission(ss,body) {
   if(!sub||!latest||String(sub.data[1]).trim().toUpperCase()!==reg||latest[0]!==sub.data[0]||String(sub.data[10]).toLowerCase()!=='pending'||!draft||String(draft.data[9]).toLowerCase()!=='pending') throw new Error('Only the latest pending submission can be reviewed.');
   const feedback=parseJson(body.lecturerFeedbackJson,null);
   if(!Array.isArray(feedback)||feedback.length>40||JSON.stringify(feedback).length>45000||feedback.some(f=>!f||typeof f.message!=='string'||!['must','should'].includes(f.severity)||![...MISSIONS,'general'].includes(f.missionId))) throw new Error('Invalid feedback.');
-  if(decision==='rejected'&&!feedback.some(f=>f.code!=='SUMMARY'&&f.message.trim())) throw new Error('Provide a revision reason.');
+  const rubrics=feedback.filter(f=>f.code==='RUBRIC_V13');
+  if(rubrics.length>1)throw new Error('Only one rubric allowed.');
+  if(rubrics.length){const r=parseJson(rubrics[0].message,null), bounds={content:25,alignment:25,language:20,evidence:20,structure:10};
+    if(!r||Object.keys(r).length!==5||!Object.keys(bounds).every(k=>Number.isInteger(r[k])&&r[k]>=0&&r[k]<=bounds[k]))throw new Error('Invalid practice rubric.');}
+  if(decision==='rejected'&&!feedback.some(f=>!['RUBRIC_V13','SUMMARY'].includes(f.code)&&f.message.trim())) throw new Error('Provide a revision reason.');
   const json=JSON.stringify(feedback);
   subs.getRange(sub.row,11,1,4).setValues([[decision,new Date(),'Lecturer',json]]);
   drafts.getRange(draft.row,10,1,2).setValues([[decision,json]]);
   return {};
 }
-function leaderboard(ss) {
+function leaderboard(ss,version) {
   const best={};
-  rows(sheet(ss,'SUBMISSIONS')).filter(r=>String(r[10]).toLowerCase()==='approved').forEach(r=>{
+  rows(sheet(ss,'SUBMISSIONS')).filter(r=>String(r[10]).toLowerCase()==='approved' && (version==='1.3' ? parseJson(r[9],{}).scoreVersion==='1.3' : !parseJson(r[9],{}).scoreVersion)).forEach(r=>{
     const reg=String(r[1]).trim().toUpperCase(), score=Number(parseJson(r[9],{}).score);
     if(Number.isFinite(score)&&score>=0&&score<=100) best[reg]=Math.max(best[reg]||0,score);
   });
   return Object.values(best).sort((a,b)=>b-a).slice(0,20).map((atsScore,i)=>({heroName:'Anonymous Hero '+(i+1),atsScore}));
 }
 
+/* ===== RESUME QUIZ ===== */
+// 30 questions, 10 per round. The right option of question id is at position id % 4 (see utils/quiz.ts).
+const QUIZ_SIZE = 30, QUIZ_ROUND = 10, QUIZ_HEADERS = ['regNo','best','attempts','bestAt'];
+function quizSheet(ss) {
+  let tab = ss.getSheetByName('Quiz');
+  if (!tab) { tab = ss.insertSheet('Quiz'); tab.appendRow(QUIZ_HEADERS); }
+  return tab;
+}
+function quizSubmit(ss,reg,answers) {
+  limit('quiz:'+reg,20,3600);
+  if (!Array.isArray(answers) || answers.length !== QUIZ_ROUND) throw new Error('Finish all the questions first.');
+  const seen = {};
+  let correct = 0;
+  answers.forEach(a => {
+    if (!a || !Number.isInteger(a.id) || a.id < 0 || a.id >= QUIZ_SIZE || seen[a.id] || !Number.isInteger(a.choice) || a.choice < 0 || a.choice > 3) throw new Error('Invalid quiz answers.');
+    seen[a.id] = true;
+    if (a.choice === a.id % 4) correct++;
+  });
+  const score = correct * 10, tab = quizSheet(ss), found = find(tab,0,reg);
+  if (!found) { tab.appendRow([reg,score,1,new Date()]); return {score, best:score}; }
+  const best = Number(found.data[1]) || 0, better = score > best;
+  tab.getRange(found.row,2,1,3).setValues([[better ? score : best, (Number(found.data[2]) || 0) + 1, better ? new Date() : found.data[3]]]);
+  return {score, best: Math.max(score,best)};
+}
+// Signed-in students see short names only: at most two words, without the father's name.
+function shortName(full) {
+  return String(full || '').split(/\s+(?:bin|binti|bt|bte|a\/l|a\/p)\s+/i)[0].trim().split(/\s+/).slice(0,2).join(' ') || 'Student';
+}
+function quizBoard(ss,me) {
+  const tab = ss.getSheetByName('Quiz');
+  if (!tab) return {board:[], me:null};
+  const names = {};
+  rows(sheet(ss,'STUDENTS')).forEach(r => names[String(r[0]).trim().toUpperCase()] = r[1]);
+  const all = rows(tab).map(r => ({reg:String(r[0]).trim().toUpperCase(), best:Number(r[1]) || 0, at:new Date(r[3]).getTime() || 0}))
+    .filter(r => names[r.reg] !== undefined).sort((a,b) => b.best - a.best || a.at - b.at);
+  const i = all.findIndex(r => r.reg === me);
+  return {board: all.slice(0,20).map(r => ({name:shortName(names[r.reg]), best:r.best, me:r.reg === me})), me: i < 0 ? null : {rank:i+1, best:all[i].best}};
+}
+
 /* ===== STAGING SETUP / READ-ONLY PREFLIGHT (run only from Apps Script editor) ===== */
 const PHASE1_HEADERS = {
   Students: ['regNo','fullName','email','program','heroName','studentKey','createdAt','lastLogin','updatedAt'],
-  Drafts: ['regNo','templateId','photoUrl','jobAdText','keywordsJson','missionsJson','referencesJson','usedKeywordsJson','atsLiveJson','status','lecturerFeedbackJson','updatedAt'],
-  Submissions: ['submissionId','regNo','attemptNo','timestamp','templateId','photoUrl','keywordsJson','missionsJson','referencesJson','atsLiveJson','status','reviewedAt','reviewer','lecturerFeedbackJson']
+  Drafts: ['regNo','templateId','photoUrl','jobAdText','keywordsJson','missionsJson','referencesJson','usedKeywordsJson','atsLiveJson','status','lecturerFeedbackJson','updatedAt','evidenceJson'],
+  Submissions: ['submissionId','regNo','attemptNo','timestamp','templateId','photoUrl','keywordsJson','missionsJson','referencesJson','atsLiveJson','status','reviewedAt','reviewer','lecturerFeedbackJson','evidenceJson']
 };
 
 /**
@@ -286,4 +387,33 @@ function phase1Preflight() {
   const result={ok:checks.every(x=>x.ok),checks};
   console.log(JSON.stringify(result,null,2));
   return result;
+}
+
+/**
+ * Run ONCE in the existing Apps Script editor BEFORE deploying Phase 1.2.
+ * Only adds a header in the next unused column (Drafts M, Submissions O).
+ * Idempotent; never rewrites student rows or existing columns.
+ * Stops if an unexpected header or nonempty evidence column exists.
+ */
+function migratePhase12Evidence() {
+  const lock=LockService.getScriptLock();lock.waitLock(15000);
+  try {
+    const ss=getSS(), changes=[];
+    // Verify BOTH tabs before the first write.
+    ['Drafts','Submissions'].forEach(name=>{
+      const tab=ss.getSheetByName(name), expected=PHASE1_HEADERS[name];
+      if(!tab)throw new Error('Missing sheet: '+name);
+      const col=expected.length;
+      const actual=tab.getRange(1,1,1,col).getValues()[0];
+      if(!expected.slice(0,-1).every((value,i)=>String(actual[i]||'').trim()===value))throw new Error(name+' headers differ; no changes made. Compare Phase 1 header order.');
+      if(actual[col-1]==='evidenceJson')return;
+      if(String(actual[col-1]||'').trim())throw new Error(name+' evidence column is occupied; no changes made.');
+      if(tab.getLastRow()>1&&tab.getRange(2,col,tab.getLastRow()-1,1).getValues().some(r=>String(r[0]||'').trim()))throw new Error(name+' evidence column contains data; no changes made.');
+      changes.push({tab,col,name});
+    });
+    changes.forEach(c=>c.tab.getRange(1,c.col).setValue('evidenceJson'));
+    SpreadsheetApp.flush();
+    const result={ok:evidenceSchemaReady(ss),added:changes.map(c=>c.name)};
+    console.log(JSON.stringify(result));return result;
+  } finally{if(lock.hasLock())lock.releaseLock();}
 }

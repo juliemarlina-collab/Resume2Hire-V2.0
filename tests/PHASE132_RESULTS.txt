@@ -1,0 +1,51 @@
+✔ legacy login and credential routes fail closed (3.168703ms)
+✔ only preauthorized regNo/email receives code; wrong code and replay denied (3.198427ms)
+✔ role separation, logout, token-bound writes (3.375585ms)
+✔ feedback preserved; stale status ignored; legacy mission names normalized (2.964735ms)
+✔ empty submissions denied; computed score; pending and approved immutable (7.626522ms)
+✔ AI quotas checked and only editable student sessions allowed (5.004479ms)
+✔ rejected drafts retain feedback through revision; older submission cannot be reviewed (3.462837ms)
+✔ preflight validates headers and duplicate roster entries without sending email (1.574656ms)
+✔ staging initialization protects the configured database (1.745254ms)
+✔ migration adds only the two evidence headers and is idempotent (1.099159ms)
+✔ migration refuses a column conflict before writing either sheet (1.529689ms)
+✔ student evidence saves, reloads, and survives legacy frontend saves (2.02115ms)
+✔ cannot save malicious links or submit without job evidence (2.214823ms)
+✔ evidence snapshot is locked and lecturer-only; draft tampering cannot change submitted evidence (2.956593ms)
+✔ old schema cannot silently discard evidence (2.573684ms)
+✔ Phase 1.3 first resume: no work/projects/activities needed; photo, two referees and seven distinct keywords required (2.356827ms)
+✔ Phase 1.3 rubric bounds and versioned approval board (2.596429ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 172.839608
+✔ beginner ready, optional experience blank (4.592512ms)
+✔ mandatory photo, two distinct permitted referees, seven distinct keywords (2.849662ms)
+✔ editable vault renders link fields, AI prompt, import and workshop controls (13.874022ms)
+✔ locked vault exposes evidence read-only and hides import/save actions (1.03372ms)
+✔ privacy checkpoint protects prompt and redaction example uses local WebP (3.221012ms)
+✔ job-ad data preview and explicit confirmation present, no private links are shared in AI context (3.791222ms)
+✔ valid fenced JSON, missing placeholders skipped, requirements formatted (2.722239ms)
+✔ merge preserves fields, links, photo and template unless selected; keywords deduplicated (0.869553ms)
+✔ reject invalid JSON, wrong types, huge fields and invalid categories (0.699065ms)
+✔ reject unsafe evidence links, require job info (0.352672ms)
+✔ prompt adapts to available documents and avoids fabricated information (0.561688ms)
+✔ new entry schema with prose and fenced JSON, source and field preserved (0.689842ms)
+✔ reject multiple JSON objects, malformed response, invented job-ad-only claims and unknown source type (0.59564ms)
+✔ each item individually selectable; only verified items are added and existing text is preserved (1.284639ms)
+✔ private contact and referees are not importable and obvious IC/email strings skipped (0.347164ms)
+✔ interview asks one question at a time and JSON repair preserves facts (0.222275ms)
+✔ public ad URL, role, company and pasted job requirements are embedded in prompt; private evidence excluded (3.526593ms)
+✔ text-only mode, empty inputs and unsuitable credential/private URLs (0.333504ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 520.587932

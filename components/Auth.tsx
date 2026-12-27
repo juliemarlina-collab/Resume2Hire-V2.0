@@ -1,3 +1,4 @@
+import {notify} from './Notices';
 import React,{useState} from 'react';
 import {ApiService} from '../services/apiService';
 interface AuthProps {onLogin:(regNo:string,email:string,code:string)=>Promise<void>}
@@ -9,14 +10,15 @@ const Auth:React.FC<AuthProps>=({onLogin})=>{
     e.preventDefault();setBusy(true);setError('');
     try {
       if(sent) await onLogin(regNo,email,code);
-      else {const result=await ApiService.requestCode(regNo,email);setMessage(result.message);setSent(true);}
+      else {const result=await ApiService.requestCode(regNo,email);setMessage(result.message);setSent(true);notify({title:'Check your email',text:'If your details are on the class list, we sent an 8-character code. Check Spam too.'});}
     }catch(err){setError(err instanceof Error?err.message:'Sign-in failed.');}
     finally{setBusy(false);}
   };
   return <section className="max-w-md mx-auto mt-12 px-4">
     <div className="comic-box p-8 bg-white">
-      <h2 className="text-5xl font-head uppercase text-center border-b-4 border-black pb-5 mb-5">Access HQ</h2>
+      <h2 className="text-5xl font-head uppercase text-center border-b-4 border-black pb-5 mb-5">Student Sign In</h2>
       <p className="text-sm font-bold mb-5">Use the registration number and email on your lecturer's class list. First-time students should ask their lecturer to add them.</p>
+      <ol className="signin-help"><li>We email you an 8-character code.</li><li>It expires in 10 minutes.</li><li>No email? Check Spam, then request again (3 times in 10 minutes at most).</li><li>Still nothing? Ask your lecturer to check your class-list email.</li></ol>
       <form onSubmit={request} className="space-y-4">
         <label className="block font-head text-lg">Registration number
           <input className="comic-input block w-full p-3 rounded-xl" value={regNo} onChange={e=>setRegNo(e.target.value.toUpperCase())} disabled={busy||sent} required autoComplete="username" placeholder="06DSB24F0000"/>

@@ -1,38 +1,24 @@
-# Resume2Hire — Phase 1 connected staging | No AI Studio required
+# Resume2Hire V2.0 — Phase 1.2 BYOAI & evidence
 
-The organization's Google Workspace account does not have AI Studio access. This source package can be developed and hosted independently of AI Studio; it does NOT attempt to bypass any organization's access restrictions or provision a Gemini key.
+Upgrade the existing staging project. This is a source backup, not the GitHub Pages upload. Use the separate **GITHUB_UPDATE_ONLY** ZIP for GitHub Pages. Do not overwrite the compiled root index.html with this raw Vite index.html.
 
-## Already configured
-- The existing Apps Script /exec URL is preconfigured in config.ts and .env.example.
-- The existing Google Sheet has the three expected tabs and matching headers.
-- The staging endpoint responds to GET, accepts the public leaderboard request, and rejects anonymous draft and lecturer-list requests.
-- Do NOT reinitialize or replace the existing Apps Script merely to deploy the frontend.
+## Update Apps Script first (existing deployment)
+1. Back up your existing Google Sheet and Apps Script code. Do not create a new sheet or run initializePhase1Staging.
+2. In the existing Apps Script project, replace Code.gs with the supplied complete Code.gs. Save. Retain existing Script Properties, including SPREADSHEET_ID and LECTURER_PASSWORD. Do not put secrets in GitHub.
+3. From the function selector, run migratePhase12Evidence once. Review the execution log: the result must say ok:true. It adds only the evidenceJson header at Drafts M1 and Submissions O1, and checks both tabs before writing. Running it again safely reports no new columns. If a mismatch occurs, stop; do not clear columns.
+4. Run phase1Preflight; check the result. Deploy > Manage deployments > Edit the existing web-app deployment > New version > Deploy. Retain the existing access/execution configuration and /exec URL. If a different URL is issued, reconfigure and rebuild the frontend before uploading.
+5. Upload the separate precompiled GitHub Pages update ZIP contents to the main branch root. Upload the assets folder and .nojekyll as well as index.html; retain other files. GitHub Pages should remain main / root. Avoid uploading student records, private links, passwords or other secrets. The public frontend only contains the existing public /exec endpoint, not private student data.
+6. Open https://juliemarlina-collab.github.io/Resume2Hire-V2.0/ after GitHub finishes the deployment. Sign in with the existing test account.
 
-## Option A — Local testing on your Windows PC
-1. Install an institution-approved Node.js version (22+ recommended; verified build with Node 24).
-2. Extract the ZIP into its own folder, open PowerShell in that folder, run:
-   npm ci
-   npm run build
-   $env:NODE_ENV="production"
-   npm start
-3. Open http://localhost:3000 on the same computer.
-4. You can log in and use the manual Bootcamp Workshop, save a draft and try lecturer review without a Gemini key. AI features are not available without authorized API access. The student must already be listed in the existing Students tab.
+## Student flow
+- Add job-ad HTTPS URL or requirements text (at least 20 characters); job title and employer are recommended. Existing resume Google Drive/Docs link and certificates folder link are optional. Share restricted links with the lecturer only.
+- Copy Smart Prompt, open an approved AI assistant, supply redacted extracts or documents. Paste the JSON response; Validate & Preview. Existing filled missions are NOT selected by default. Confirm only checked, verified sections; contact/referee information is preferably completed manually. Import saves over selected sections only, preserves photo/template, fills empty job details and merges keywords. Manual entry remains available.
+- Save Vault or Open Workshop. Complete eight missions, manually save, and preview. Existing photo, two-reference, score gates remain; job-ad evidence is now required on submit.
+- Lecturer reviews the evidence snapshot in the submission. Links can point at changeable external files, so snapshotting the link does NOT freeze the external file's contents. Verify access and authenticity independently. No file fetching or AI requests are made by the static application; no API key needed.
 
-If you have an institution-approved Gemini API credential, copy .env.example to .env and set only GEMINI_API_KEY yourself. Keep .env out of any repository. Do not put the key in frontend/VITE variables or in chat. Use only synthetic test material until data privacy and institutional policy are verified.
-
-## Option B — Public staging deployment (for later student use)
-- Push the extracted application source files to a private repository (GitHub can be used for source control).
-- Choose an institution-approved Node.js-capable service. Set build command: npm ci --include=dev && npm run build
-- Set start command: npm start
-- Set NODE_ENV=production in the host environment.
-- The Apps Script URL is already configured. Optional environment overrides R2H_GAS_URL and VITE_R2H_GAS_URL must match.
-- Configure GEMINI_API_KEY only as a server-side environment secret if approved. GitHub Pages by itself cannot run the Express API.
-- Do not expose real student data or distribute the public URL until OTP, review, submission, and AI tests are completed.
-
-## Acceptance before inviting students
-1. In the existing spreadsheet, add a dummy student registration number STUDENT01 and an email YOU control.
-2. Request an OTP using that registration number/email, check delivery and verify.
-3. Enter a sample resume manually, save, sign out, sign in and verify persistence.
-4. Test submission, lecturer return for revision, revision and approval using only dummy data.
-5. Test Gemini using synthetic documents only if the institution approves that API.
-6. Check quotas and classroom load. The staging app is not yet production certified.
+## Test and rollback
+- Existing OTP, auth, draft and submission functions retained, and old clients omitting evidenceJson preserve it after upgrade.
+- npm ci; npm run lint; node --test tests/backend.test.cjs; node --import tsx --test tests/smartImport.test.ts tests/resourceVaultRender.test.tsx; npm run build -- --base=/Resume2Hire-V2.0/
+- 15 simulated backend tests, 5 Smart Import tests and 2 server-render smoke tests passed. Vite production build and bundle syntax passed.
+- Full device/browser workflow and live Apps Script upgrade have not been tested. Local Chromium executable was unavailable. Upgrade the staging deployment and test evidence save/import, fresh login reload, submit and lecturer evidence links before a class.
+- To roll back, keep the current Phase 1 ZIP and Apps Script version. Revert the GitHub index/assets and redeploy prior Apps Script version if needed. Leave evidence columns in place; do not delete saved evidence data. Do not continue using the old backend to submit new evidence-bearing drafts (old submission snapshots do not include those links).

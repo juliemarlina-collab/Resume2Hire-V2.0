@@ -39,6 +39,7 @@ export const GeminiService = {
     allFiles: { category: string; file: File }[],
     studentName: string
   ): Promise<ExtractionResult> {
+    throw new Error("AI is unavailable in the manual workshop edition.");
     const token = getStudentToken();
     if (!token) throw new Error("Sign in before extracting files.");
     if (allFiles.length > 10 || allFiles.some(i=>i.file.size>5*1024*1024) || allFiles.reduce((n,i)=>n+i.file.size,0)>10*1024*1024) throw new Error('Upload at most 10 files, 5 MB each and 10 MB total.');
@@ -90,6 +91,7 @@ export const GeminiService = {
     currentContent: string,
     keywords: string[]
   ): Promise<SectionOptimizationResult> {
+    throw new Error('AI is unavailable in the manual workshop edition.');
     const response = await fetch('/api/gemini/optimize-section', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer '+getStudentToken() },
@@ -105,6 +107,7 @@ export const GeminiService = {
   },
 
   async getCoachFeedback(activeTab: string, content: string): Promise<string> {
+    throw new Error('AI is unavailable in the manual workshop edition.');
     const response = await fetch('/api/gemini/coach-feedback', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer '+getStudentToken() },

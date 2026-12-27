@@ -1,0 +1,4 @@
+Phase 1.3.2 frontend-only update. Do not replace Code.gs or change Script Properties, sheet headers or database records. API capability remains 1.3.
+Upload index.html, .nojekyll, assets/ and examples/ to your GitHub Pages publishing root.
+Students enter or paste the public job ad, complete privacy checks and verify the job details safe for sharing. COPY PROMPT embeds the public job-ad URL (if suitable and enabled), pasted text, title and employer. Open the student's chosen external AI and paste into a new chat. No private Drive document links, login details, photos or referees are included automatically. A private or credential-bearing job URL is excluded; use redacted job ad text. AI web access is not guaranteed; the prompt requests the original text or screenshot when necessary. Resume2Hire itself does not fetch job advertisements.
+Tests: mocked server, frontend utilities and SSR; production build. Production authenticated workflow not yet tested.

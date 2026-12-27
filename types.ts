@@ -9,7 +9,8 @@ export enum AppView {
   FINALIZATION = 'FINALIZATION',
   COMPLETION = 'COMPLETION',
   LECTURER_DASHBOARD = 'LECTURER_DASHBOARD',
-  LEADERBOARD = 'LEADERBOARD'
+  LEADERBOARD = 'LEADERBOARD',
+  QUIZ = 'QUIZ'
 }
 
 export interface BootcampStep {
@@ -33,6 +34,15 @@ export interface FeedbackItem {
   message: string;
 }
 
+export interface Evidence {
+  learningMode: string;
+  jobTitle: string;
+  company: string;
+  jobAdUrl: string;
+  jobRequirements: string;
+  oldResumeUrl: string;
+  certificatesUrl: string;
+}
 export interface ResumeData {
   contact: string;
   objective: string;
@@ -43,7 +53,9 @@ export interface ResumeData {
   skills: string;
   references: string;
   keywords: Keyword[];
+  evidence?: Evidence;
   photo?: string;
+  scoreVersion?: string;
   atsScore?: number;
   templateId?: string;
 }
@@ -60,6 +72,7 @@ export interface Submission {
   keywordsJson?: string;
   missionsJson?: string;
   referencesJson?: string;
+  evidenceJson?: string;
   atsLiveJson?: string;
   status: 'pending' | 'approved' | 'rejected' | 'revising';
   reviewedAt?: number;

@@ -24,14 +24,14 @@ export interface ReasonTemplate {
 }
 
 export const REASONS: ReasonTemplate[] = [
-  { code: 'REF_NOT_2', label: 'References Count', missionId: 'references', severity: 'must', feedbackTemplate: 'Update References to exactly 2 entries (Name | Position | Organization | Phone | Email).' },
+  { code: 'REF_NOT_2', label: 'References Count', missionId: 'references', severity: 'must', feedbackTemplate: 'Provide exactly two different referees with permission: Name | Position | Organisation | Email or Phone.' },
   { code: 'CONTACT_MISSING_PHONE', label: 'Contact Phone', missionId: 'contact', severity: 'must', feedbackTemplate: 'Add your contact phone number to the header.' },
   { code: 'CONTACT_MISSING_EMAIL', label: 'Contact Email', missionId: 'contact', severity: 'must', feedbackTemplate: 'Add a professional email address to the header.' },
   { code: 'CONTACT_MISSING_LINKEDIN', label: 'Contact LinkedIn', missionId: 'contact', severity: 'should', feedbackTemplate: 'Include your LinkedIn profile URL for recruiter verification.' },
   { code: 'PROFILE_TOO_WEAK', label: 'Profile Focus', missionId: 'objective', severity: 'must', feedbackTemplate: 'Rewrite Profile to target the job title + 2 key skills + 1 proof (project/achievement). Keep it 3–4 lines.' },
   { code: 'WORK_NOT_MEASURABLE', label: 'Work Measurability', missionId: 'work', severity: 'should', feedbackTemplate: 'Use numbers or measurable results in your work bullets (e.g., "Increased sales by 10%").' },
   { code: 'SKILLS_NOT_ALIGNED', label: 'Skill Alignment', missionId: 'skills', severity: 'should', feedbackTemplate: 'Align your skills section closer to the Job Advertisement keywords.' },
-  { code: 'KEYWORDS_TOO_FEW', label: 'Keyword Density', missionId: 'general', severity: 'must', feedbackTemplate: 'Inject at least 7 industry keywords from the Radar to pass the ATS bot.' },
+  { code: 'KEYWORDS_TOO_FEW', label: 'Keyword Density', missionId: 'general', severity: 'must', feedbackTemplate: 'Extract at least seven distinct terms from the actual job advertisement. Use relevant terms only where truthful.' },
   { code: 'KEYWORD_STUFFING', label: 'Keyword Stuffing', missionId: 'general', severity: 'must', feedbackTemplate: 'Remove repeated keywords (>8 times). It looks robotic and might get flagged.' },
   { code: 'PLACEHOLDER_TEXT', label: 'Placeholder Cleanup', missionId: 'general', severity: 'must', feedbackTemplate: 'Remove all placeholder text (e.g., [City], TBD, Lorem Ipsum, XXX).' },
   { code: 'WORDCOUNT_OUT_OF_RANGE', label: 'Submission Length', missionId: 'general', severity: 'should', feedbackTemplate: 'Adjust total word count to be between 350-750 words for optimal density.' },

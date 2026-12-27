@@ -2,6 +2,9 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
+import './base.css';
+import './theme.css';
+import './collage.css';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {

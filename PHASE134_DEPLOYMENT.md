@@ -1,0 +1,4 @@
+# Resume2Hire V2.0 — Phase 1.3.4 (2027)
+Upload the contents of GITHUB_UPDATE_ONLY.zip to the existing GitHub Pages publishing folder, replacing index.html and adding the new assets and examples files. Keep .nojekyll. Commit/push, wait for Pages deployment, then hard refresh. The dashboard should show Phase 1.3.4 and the yellow AI PROMPTS — START HERE navigation immediately after the title.
+Complete privacy checks, enter the public job ad or requirements, and confirm sharing. The Module A master prompt, Module B and C continuation prompts, and final JSON request are visible inline. B and C are optional. Use one external AI chat; paste the final JSON once and verify each entry. Photo and two referees remain required in the workshop. No new API or backend changes.
+TypeScript lint, backend and frontend automated tests, and production build passed. Authenticated live testing remains to be done after deployment.

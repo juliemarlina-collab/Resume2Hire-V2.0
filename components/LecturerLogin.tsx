@@ -21,7 +21,7 @@ const LecturerLogin: React.FC<LecturerLoginProps> = ({ onSuccess, onBack }) => {
       const result = await ApiService.lecturerLogin(key);
       onSuccess(result.token);
     } catch (err) {
-      setError("Hero Key Denied! 🛑 Access unauthorized.");
+      setError("Hero Key Denied! Access unauthorized.");
     } finally {
       setLoading(false);
     }
