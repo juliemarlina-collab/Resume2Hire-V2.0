@@ -59,7 +59,35 @@ function readText(x:unknown,label:string,max:number):string {
   if(x.length>max)throw Error(label+' is too long (maximum '+max+' characters).');
   return x.trim();
 }
+// AI chat apps can change a correct reply when it is copied. These repairs only undo that
+// formatting; they never add, guess or remove facts. A reply that is already valid is not touched.
+export function cleanCopiedJson(raw:string):string {
+  let text=raw.replace(/[\u200B-\u200D\u2060\uFEFF]/g,'').replace(/\u00A0/g,' ');
+  if(/\{\s*\\"/.test(text))text=text.replace(/\\"/g,'"');            // {\"jobTitle\": every quote escaped
+  text=text.replace(/\\(\\|["/bfnrt]|u[0-9a-fA-F]{4}|[\s\S])/g,(whole,next)=>/^(?:\\|["/bfnrt]|u.{4})$/.test(next)?whole:next); // \[ \] \_ \&
+  text=text.replace(/([{\[,:]\s*)[\u201C\u201D\u201E]/g,'$1"').replace(/[\u201C\u201D](?=\s*[:,}\]])/g,'"'); // curly quotes around values
+  let out='',quoted=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(quoted){
+      if(c==='\\'){out+=c+(text[++i]??'');continue;}
+      if(c==='"')quoted=false;
+      out+=c<' '?' ':c;                                             // a line break inside a sentence
+      continue;
+    }
+    if(c==='"')quoted=true;
+    if(c===','&&/^\s*[}\]]/.test(text.slice(i+1)))continue;        // comma after the last item
+    out+=c;
+  }
+  return out;
+}
 export function extractJsonObject(raw:string):unknown {
+  try{return readJsonObject(raw);}
+  catch(first){
+    try{return readJsonObject(cleanCopiedJson(raw));}catch{throw first;}
+  }
+}
+function readJsonObject(raw:string):unknown {
   const text=raw.trim();
   try{return JSON.parse(text);}catch{}
   // Scan only whole top-level objects; never execute text or guess malformed values.

@@ -12,6 +12,7 @@ export default function ModuleImport({mode,enabled,busy,onSave,onPrivacy}:Props)
   const reset=()=>{setItems([]);setSelected([]);setConfirmed(false);setStatus('');setFailed(false);};
   const check=()=>{reset();try{const found=moduleItems(mode,raw);setItems(found);if(mode==='A')setSelected(found.map(i=>i.id));}catch(e){setFailed(true);setStatus(e instanceof Error?e.message:'Could not read response.');}};
   const copy=async()=>{try{await navigator.clipboard.writeText(request);setFailed(false);setStatus('Request copied. Paste it in the same AI chat.');}catch{setShow(true);}};
+  const copyFix=async()=>{try{await navigator.clipboard.writeText('Fix the formatting of your last reply only. Do not add or change any facts. Give the complete JSON, with no backslash before any bracket.\n\n'+request);setFailed(false);setStatus('Fix prompt copied. Paste it in the same AI chat, then paste the new reply here.');}catch{setShow(true);}};
   const save=async()=>{
     if(off||!confirmed||!selected.length)return;
     setSaving(true);setFailed(false);setStatus('');
@@ -51,5 +52,6 @@ export default function ModuleImport({mode,enabled,busy,onSave,onPrivacy}:Props)
       <button type="button" disabled={off||!confirmed||!selected.length} onClick={save}>{saving?'Saving…':'Import & save'}</button>
     </div>}
     {status&&<p role={failed?'alert':'status'} className={failed?'r2h-module-error':'r2h-module-success'}>{status}</p>}
+    {failed&&/Copy fix prompt/.test(status)&&<button type="button" onClick={copyFix}>Copy fix prompt</button>}
   </div>;
 }
