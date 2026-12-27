@@ -10,7 +10,8 @@ export enum AppView {
   COMPLETION = 'COMPLETION',
   LECTURER_DASHBOARD = 'LECTURER_DASHBOARD',
   LEADERBOARD = 'LEADERBOARD',
-  QUIZ = 'QUIZ'
+  QUIZ = 'QUIZ',
+  PRACTICE = 'PRACTICE'
 }
 
 export interface BootcampStep {

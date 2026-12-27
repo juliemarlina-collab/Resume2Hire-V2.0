@@ -139,3 +139,26 @@ html body{background:var(--cream)}
 #root [hidden]{display:none!important}
 #root .r2h-wizard-tabs button.done::before{content:'✓ ';font-weight:900}
 #root .r2h-lock{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;justify-content:space-between;background:#fff6dc;border:2px solid var(--yellow);border-radius:14px;padding:.8rem;font-weight:700;font-size:.9rem}
+#root .r2h-bar{height:12px;background:#f0eadf;border-radius:8px;overflow:hidden}
+#root .r2h-bar span{display:block;height:100%;background:#1f9d63;transition:width .3s}
+#root .r2h-acc-hint{margin:8px 0 0;font-size:13px;color:#555}
+#root .r2h-acc{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;border:2px solid #d6ccbc;border-radius:12px;padding:12px 14px;cursor:pointer;scroll-margin-top:105px}
+#root .r2h-acc[aria-expanded=true]{border-color:#6d45b7;background:#f3edff}
+#root .r2h-acc-num{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#6d45b7;color:#fff;font-weight:800}
+#root .r2h-acc.done .r2h-acc-num{background:#1f9d63}
+#root .r2h-acc-title{flex:1;min-width:0;display:flex;flex-direction:column}
+#root .r2h-acc-title strong{font-size:17px}
+#root .r2h-acc-title small{font-size:12px;color:#555}
+#root .r2h-acc-status{font-size:12px;font-weight:800;padding:3px 9px;border-radius:99px;background:#f0eadf}
+#root .r2h-acc.done .r2h-acc-status{background:#d9f3e5;color:#11633d}
+#root .r2h-howto{background:#fff;border-left:5px solid #6d45b7;border-radius:8px;padding:12px 14px}
+#root .r2h-howto h3{font-weight:800;margin:0 0 6px}
+#root .r2h-howto ol{list-style:decimal;padding-left:20px;margin:0;display:grid;gap:6px;font-size:15px}
+#root .r2h-ai-links{display:inline-flex;flex-wrap:wrap;gap:10px}
+#root .r2h-ai-links a{font-weight:800;text-decoration:underline;color:#6d45b7}
+#root .r2h-more{background:#fff;border:1px dashed #c9bda8;border-radius:8px;padding:10px 12px}
+#root .r2h-more>summary{cursor:pointer;font-weight:700}
+#root .r2h-more>*+*{margin-top:12px}
+#root .r2h-acc-next{display:block;width:100%;background:#6d45b7;color:#fff;font-weight:750;padding:12px;border:0;border-radius:8px;cursor:pointer}
+#root .r2h-summary{display:flex;flex-direction:column;gap:2px;background:#eefaf3;border:2px solid #1f9d63;border-radius:8px;padding:12px}
+#root .r2h-summary strong{font-size:17px}

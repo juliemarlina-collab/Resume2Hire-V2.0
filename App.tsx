@@ -16,6 +16,8 @@ import Completion from './components/Completion';
 import LecturerDashboard from './components/LecturerDashboard';
 import Leaderboard from './components/Leaderboard';
 import Quiz from './components/Quiz';
+import SnapResume from './components/SnapResume';
+import {growFrom} from './utils/motion';
 import { ApiService, setStudentToken, getStudentToken } from './services/apiService';
 import { EMPTY_EVIDENCE, parseEvidence } from './utils/smartImport';
 
@@ -33,8 +35,22 @@ const DEFAULT_RESUME: ResumeData = {
   templateId: 'classic'
 };
 
+// "Keep me signed in": stores the session token on this device only, for 6 hours.
+const REMEMBER_KEY = 'r2h_remember';
+const REMEMBER_MS = 6 * 60 * 60 * 1000;
+const rememberedToken = (): string => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(REMEMBER_KEY) || 'null');
+    if (saved?.token && saved.until > Date.now()) return saved.token;
+    localStorage.removeItem(REMEMBER_KEY);
+  } catch {}
+  return '';
+};
+const forgetToken = () => { try { localStorage.removeItem(REMEMBER_KEY); } catch {} };
+
 const App: React.FC = () => {
   const [view, setView] = useState<AppView>(AppView.LANDING);
+  const [restoring, setRestoring] = useState(() => !!rememberedToken());
   const [user, setUser] = useState<User | null>(null);
   const [resumeData, setResumeData] = useState<ResumeData>(DEFAULT_RESUME);
 
@@ -59,9 +75,30 @@ const App: React.FC = () => {
     setView(newView);
   };
 
-  const login = async (regNo: string, email: string, code: string) => {
-    handleAuthSuccess(await ApiService.login(regNo, email, code));
+  // Same as navigateTo, with the page growing out of the tapped button.
+  const tapTo = (newView: AppView, from?: HTMLElement) => growFrom(from, () => { navigateTo(newView); window.scrollTo(0, 0); });
+
+  const login = async (regNo: string, email: string, code: string, remember: boolean) => {
+    const result = await ApiService.login(regNo, email, code);
+    handleAuthSuccess(result);
+    forgetToken();
+    if (remember) try { localStorage.setItem(REMEMBER_KEY, JSON.stringify({ token: result.student.studentKey, until: Date.now() + REMEMBER_MS })); } catch {}
   };
+
+  // Sign in again automatically when the student asked to be remembered.
+  useEffect(() => {
+    const token = rememberedToken();
+    if (!token) return;
+    const wanted = window.location.hash.replace('#', '').toUpperCase() as AppView;
+    let gone = false;
+    ApiService.loadDraft('', token).then((result: any) => {
+      if (gone) return;
+      handleAuthSuccess(result);
+      const status = (result.draft?.status || 'draft').toLowerCase();
+      if (status !== 'approved' && status !== 'pending' && status !== 'rejected' && Object.values(AppView).includes(wanted) && wanted !== AppView.AUTH) navigateTo(wanted);
+    }).catch((e: any) => { if (/session expired|unauthorized/i.test(String(e?.message))) forgetToken(); }).finally(() => { if (!gone) setRestoring(false); });
+    return () => { gone = true; };
+  }, []);
 
   const handleAuthSuccess = (result: any) => {
     const student = result.student;
@@ -140,6 +177,7 @@ const App: React.FC = () => {
   };
 
   const logout = () => {
+    forgetToken();
     if (user?.studentKey) void ApiService.logout(user.studentKey).catch(()=>{});
     setStudentToken('');
     clearNotices();
@@ -232,8 +270,8 @@ const App: React.FC = () => {
       <main className="flex-grow container mx-auto p-4 md:p-8" data-view={displayView.toLowerCase()}>
         {user && <Journey view={displayView} data={resumeData} user={user} onNavigate={navigateTo} />}
         {heroWords[displayView] && <Hero word={heroWords[displayView]!} />}
-        {displayView === AppView.LANDING && <Landing onNavigate={navigateTo} />}
-        {displayView === AppView.AUTH && <Auth onLogin={login} />}
+        {displayView === AppView.LANDING && <Landing onNavigate={tapTo} />}
+        {displayView === AppView.AUTH && (restoring ? <p role="status" className="text-center font-bold mt-12">Signing you in…</p> : <Auth onLogin={login} />)}
         {displayView === AppView.INTRO && user && <Introduction onNavigate={navigateTo} user={user} />}
         {displayView === AppView.DASHBOARD && user && (
           <Dashboard data={resumeData} onNavigate={navigateTo} user={user} onUpdateResume={handleUpdateAndSync} />
@@ -250,11 +288,12 @@ const App: React.FC = () => {
         {displayView === AppView.LECTURER_LOGIN && <LecturerDashboard onBack={()=>navigateTo(AppView.LANDING)} />}
         {displayView === AppView.LECTURER_DASHBOARD && <LecturerDashboard onBack={() => navigateTo(AppView.LANDING)} />}
         {displayView === AppView.LEADERBOARD && <Leaderboard user={user} onBack={() => navigateTo(AppView.LANDING)} onQuiz={() => navigateTo(user ? AppView.QUIZ : AppView.AUTH)} />}
+        {displayView === AppView.PRACTICE && <SnapResume signedIn={!!user} onNavigate={tapTo} />}
         {displayView === AppView.QUIZ && user && <Quiz user={user} onNavigate={navigateTo} />}
       </main>
       <nav className="dock" aria-label="Main">
         {([['Home',House,AppView.LANDING],['My resume',FileText,user ? AppView.INTRO : AppView.AUTH],['Quiz',Target,AppView.QUIZ],['Ranking',Trophy,AppView.LEADERBOARD]] as const).map(([label,Icon,target]) =>
-          <button type="button" key={label} aria-current={view === target ? 'page' : undefined} onClick={() => navigateTo(target)}><Icon size={20} aria-hidden="true"/>{label}{label === 'My resume' && ['approved','rejected','revising'].includes(user?.status || '') && <span className="dot" title="New from your lecturer"/>}</button>)}
+          <button type="button" key={label} aria-current={view === target ? 'page' : undefined} onClick={e => tapTo(target, e.currentTarget)}><Icon size={20} aria-hidden="true"/>{label}{label === 'My resume' && ['approved','rejected','revising'].includes(user?.status || '') && <span className="dot" title="New from your lecturer"/>}</button>)}
       </nav>
       <Notices/>
       <footer className="site-footer p-4 text-center font-bold opacity-50 text-sm">© 2027 Resume2Hire - Built for Politeknik Excellence</footer>

@@ -1,0 +1,154 @@
+/* Springy Play: Home, Quiz and the practice resume. Other pages keep collage.css. One strong colour per page. */
+:root{--p-yellow:#FFC124;--p-purple:#6440E0;--p-green:#0C7850;--p-red:#D8361F;--p-blue:#2148D6;--p-ink:#141014;--grow-x:50vw;--grow-y:100vh;
+  --spring:cubic-bezier(.3,1.5,.5,1)}
+@supports (transition-timing-function:linear(0,1)){:root{--spring:linear(0,.42 12%,.86 24%,1.09 36%,1.1 42%,1.02 56%,.985 68%,1.003 84%,1)}}
+@media screen{
+#root main:is([data-view=landing],[data-view=practice]){max-width:none;padding:0;overflow-x:clip}
+#root main:is([data-view=landing],[data-view=practice]) .landing{max-width:none}
+#root main[data-view=practice]{background:var(--p-purple);color:#fff;display:grid;align-items:center;padding-bottom:70px}
+#root main[data-view=quiz]{max-width:none;overflow-x:clip;background:var(--p-blue);color:#fff;padding-bottom:90px}
+#root .pl-wrap{width:100%;max-width:1120px;margin-inline:auto;padding:clamp(28px,5vw,60px) clamp(18px,5vw,48px)}
+#root .pl-two{display:grid;grid-template-columns:1.1fr 1fr;gap:clamp(24px,5vw,64px);align-items:center}
+#root .pl-two>*,#root .pl-bench>*{min-width:0}
+#root :is(.pl-statement,.pl-side) h2,#root .pl-role h3,#root .pl-word{font-family:Anton,Impact,sans-serif;font-weight:400;line-height:1.08}
+#root :is(.pl-statement,.pl-side) h2{font-size:clamp(2.7rem,7.4vw,4.6rem);text-wrap:balance}
+#root .pl-lead{font-size:1.12rem;line-height:1.5;font-weight:500;max-width:36ch;margin:.7rem 0 1.3rem}
+#root .pl-row{display:flex;flex-wrap:wrap;gap:16px;margin-top:1.2rem}
+#root .pl-note{background:#fff;color:var(--p-ink);border-radius:18px;padding:.85rem 1.1rem;font-weight:600}
+#root .pl-btn,#root main[data-view=quiz] .pill{display:inline-flex;align-items:center;justify-content:center;background:var(--p-ink);color:#fff;font-weight:700;border-radius:20px;min-height:54px;padding:.7rem 1.5rem;border:3px solid var(--p-ink);box-shadow:0 7px 0 -1px #000,0 7px 0 2px #ffffff40}
+#root .pl-big{font-size:1.15rem;min-height:64px;padding-inline:1.8rem}
+#root .pl-btn.pl-light,#root main[data-view=quiz] .pill-light{background:#fff;color:var(--p-ink)}
+#root :is(.pl-btn,.pl-piece,main[data-view=quiz] .pill):active:not(:disabled){transform:translateY(6px) scale(.98)}
+#root main:is([data-view=landing],[data-view=practice],[data-view=quiz]) button:focus-visible{outline:4px solid var(--p-ink);outline-offset:3px;box-shadow:0 0 0 3px #fff}
+/* home */
+#root .pl-hero{background:#151214;position:relative;overflow:hidden;container-type:inline-size;padding-bottom:3cqw}
+#root .pl-hero img{display:block;width:min(100%,980px);height:auto;aspect-ratio:1498/980;object-fit:cover;object-position:top;margin:auto;-webkit-mask:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent);mask:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent)}
+#root .pl-word{position:relative;display:flex;justify-content:center;color:var(--p-yellow);font-size:min(31.2cqw,430px);line-height:1.02;margin-top:-.62em;gap:.012em;user-select:none;-webkit-user-select:none}
+#root .pl-word span{flex:none;transform-origin:50% 90%;cursor:pointer}
+#root .pl-statement{background:var(--p-yellow);color:var(--p-ink)}
+#root .pl-sticker{display:inline-block;background:var(--p-red);color:#fff;font-weight:700;padding:.35rem 1rem;border-radius:12px;transform:rotate(-3deg);margin-bottom:1rem}
+#root .pl-steps{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}
+#root .pl-steps button{width:100%;min-height:96px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;text-align:left;padding:12px 16px;color:#fff;font-weight:700;font-size:1.15rem;border:3px solid transparent}
+#root .pl-steps b{font:400 2rem/1 Anton,sans-serif}
+#root .pl-steps li:nth-child(1) button{background:var(--p-red);border-radius:30px 30px 30px 8px}
+#root .pl-steps li:nth-child(2) button{background:var(--p-purple);border-radius:8px 30px 30px 30px}
+#root .pl-steps li:nth-child(3) button{background:var(--p-blue);border-radius:30px 8px 30px 30px}
+#root .pl-steps li:nth-child(4) button{background:var(--p-green);border-radius:30px 30px 8px 30px}
+#root .pl-steps button[aria-pressed=true]{border-color:var(--p-ink);box-shadow:inset 0 0 0 3px #fff}
+#root .pl-role{color:#fff}
+#root .pl-student{background:var(--p-purple)}
+#root .pl-lecturer{background:var(--p-green)}
+#root .pl-role h3{font-size:clamp(3rem,9vw,5.4rem);display:flex;align-items:center;gap:14px}
+#root .pl-role h3 svg{width:.75em;height:.75em;stroke-width:1.8}
+#root .pl-ask{font-weight:700;font-size:1.12rem}
+#root .pl-built{text-align:center;font-weight:600;font-size:.9rem;padding:0 1rem 1.6rem}
+#root .pl-fan .polaroids{padding:26px 0}
+#root .pl-fan .polaroid{max-width:160px;width:36%;font-size:14px;border-radius:10px;margin-inline:-1%}
+#root .pl-fan .polaroid .art{font-size:11px;padding:9px;border-radius:5px}
+#root .pl-fan .polaroid .art b{font-size:12px}
+#root .pl-fan .art-ad{background:var(--p-red)}
+#root .pl-open .polaroid:nth-child(1){transform:rotate(-16deg) translate(-10%,14px)}
+#root .pl-open .polaroid:nth-child(2){transform:translateY(-20px) rotate(-3deg) scale(1.08)}
+#root .pl-open .polaroid:nth-child(3){transform:rotate(17deg) translate(10%,18px)}
+#root .pl-sheet{position:relative;display:block;width:100%;background:#fff;border-radius:26px;padding:34px 30px 78px;transform:rotate(-1.5deg)}
+#root .pl-sheet i{display:block;height:12px;border-radius:6px;background:#14101428;margin-bottom:18px}
+#root .pl-sheet i:nth-child(3){width:58%}
+#root .pl-sheet b{position:absolute;right:22px;bottom:22px;color:var(--p-green);border:5px solid;border-radius:12px;padding:.1rem .8rem;font:400 1.9rem/1.4 Anton,sans-serif;transform:rotate(-8deg)}
+/* practice resume */
+#root .pl-bench{display:grid;grid-template-columns:minmax(260px,.85fr) 1.15fr;gap:clamp(20px,4vw,56px);align-items:start}
+#root .pl-side h2{font-size:clamp(2.2rem,6.6vw,3.9rem)}
+#root .pl-tray{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:22px}
+#root .pl-photo,#root .pl-referees{--c:var(--p-yellow);--t:var(--p-ink)}
+#root :is(.pl-contact,.pl-awards){--c:var(--p-red)}#root :is(.pl-summary,.pl-activities){--c:var(--p-blue)}#root .pl-education{--c:var(--p-green)}#root .pl-work{--c:var(--p-ink)}#root .pl-skills{--c:var(--p-purple)}
+#root .pl-piece{background:var(--c);color:var(--t,#fff);min-height:54px;padding:.55rem 1.15rem;font-weight:700;font-size:1.05rem;box-shadow:0 6px 0 #0004}
+#root .pl-piece.pl-skills{background:#fff;color:var(--p-ink);border-radius:99px}
+#root .pl-piece.pl-photo{border-radius:50px}#root .pl-piece.pl-contact{border-radius:24px 24px 24px 6px}#root .pl-piece:is(.pl-summary,.pl-awards){border-radius:10px}#root .pl-piece.pl-activities{border-radius:24px 24px 6px 24px}#root .pl-piece.pl-education{border-radius:6px 24px 24px 24px}#root .pl-piece.pl-work{border-radius:24px 6px 24px 24px}#root .pl-piece.pl-referees{border-radius:24px 24px 6px 24px}
+#root .pl-piece:disabled:not(.pl-fly){background:none;color:#fff;box-shadow:inset 0 0 0 2px #fff7;opacity:.8;cursor:default}
+#root .pl-fly{position:fixed;z-index:70;margin:0;pointer-events:none}
+#root .pl-meter{height:18px;background:#0003;border-radius:99px;overflow:hidden;margin-bottom:14px}
+#root .pl-meter i{display:block;height:100%;background:var(--p-yellow);border-radius:99px}
+#root .pl-paper{position:relative;background:#fff;color:var(--p-ink);border-radius:14px;padding:clamp(14px,2.6vw,26px);display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:7px 10px;box-shadow:0 18px 40px #0004}
+#root .pl-paper.pl-done{padding-bottom:104px}
+#root .pl-slot{display:block;width:100%;min-width:0;text-align:left;border:2px dashed #14101440;border-radius:12px;min-height:48px;padding:8px 12px;color:#5b5560;font-size:.95rem;line-height:1.4;grid-column:1/-1}
+#root .pl-slot.pl-photo{grid-column:2;display:grid;place-items:center;text-align:center;padding:0;overflow:hidden}
+#root .pl-slot.pl-contact{grid-column:1;min-height:98px}
+#root .pl-slot.pl-on{border:0;border-radius:4px;color:var(--p-ink);background:#fff;padding:4px 2px;min-height:0;align-self:start}
+#root .pl-slot.pl-on.pl-photo{padding:0;border-radius:50%}
+#root .pl-slot b,#root .pl-slot span,#root .pl-slot strong{display:block;overflow-wrap:anywhere}
+#root .pl-slot .pl-title{font:700 1.08rem/1.3 'Instrument Sans',Arial,sans-serif;border-bottom:1.5px solid var(--p-ink);padding-bottom:2px;margin-bottom:4px}
+#root .pl-slot.pl-contact .pl-title{font-size:1.4rem;line-height:1.15;border:0}
+#root .pl-block+.pl-block{margin-top:6px}
+#root .pl-slot.pl-contact .pl-block{margin:0}
+#root .pl-slot .pl-point{display:list-item;list-style:disc;margin-left:1.15em}
+#root .pl-ats{display:flex;flex-wrap:wrap;align-items:center;gap:14px 18px;margin-top:20px}
+#root .pl-ats p{flex:1 1 260px;font-size:.95rem;line-height:1.45}
+#root .pl-slot img{width:84px;height:84px;border-radius:50%;display:block}
+#root .pl-stamp{position:absolute;right:20px;bottom:20px;color:var(--p-red);border:6px solid;border-radius:16px;padding:.1rem 1rem;font:400 clamp(1.8rem,5vw,2.8rem)/1.35 Anton,sans-serif;transform:rotate(-4deg);pointer-events:none}
+#root .pl-small{font-size:.875rem;margin-top:12px}
+/* quiz */
+#root main[data-view=quiz] .page-hero{max-width:760px;margin-inline:auto;border-radius:30px}
+#root main[data-view=quiz]:has(.quiz-options) .page-hero{display:none}
+#root main[data-view=quiz] .quiz{max-width:760px;gap:1rem}
+#root main[data-view=quiz] .challenge{background:var(--p-yellow);color:var(--p-ink);border-radius:34px 34px 34px 10px}
+#root main[data-view=quiz] h2.quiz-q{font:700 clamp(1.5rem,4vw,2.1rem)/1.28 'Instrument Sans',system-ui,sans-serif}
+#root main[data-view=quiz] .quiz-options{gap:14px}
+#root main[data-view=quiz] .quiz-options button{position:relative;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--p-ink);border:0;border-radius:20px;min-height:62px;font-size:1.08rem;box-shadow:0 6px 0 #0004}
+#root main[data-view=quiz] .quiz-options button::after{content:none}
+#root main[data-view=quiz] .quiz-options button:active:not([aria-disabled=true]){transform:translateY(6px) scale(.98)}
+#root main[data-view=quiz] .quiz-options em{font-style:normal;font-weight:700;flex:none}
+#root main[data-view=quiz] .quiz-options .right{background:#5BE3A1;color:var(--p-ink)}
+#root main[data-view=quiz] .quiz-options .wrong{background:#FFB3A3;color:var(--p-ink)}
+#root main[data-view=quiz] .quiz-options .dim{background:#ffffffb8;opacity:1}
+#root main[data-view=quiz] .quiz-why{color:var(--p-ink)}
+#root .pl-pips{display:flex;gap:7px}
+#root .pl-pips i{flex:1;height:18px;border-radius:99px;background:#fff3}
+#root .pl-pips .ok{background:#5BE3A1}#root .pl-pips .no{background:#FF9A86}#root .pl-pips .now{background:#fff}
+#root .pl-score{display:block;font:400 clamp(8rem,32vw,14rem)/1 Anton,sans-serif;color:var(--p-yellow)}
+#root .pl-bit{position:absolute;left:50%;top:50%;width:14px;height:14px;border-radius:4px;pointer-events:none}
+@media(max-width:700px){
+#root .pl-two,#root .pl-bench{grid-template-columns:minmax(0,1fr)}
+#root .pl-steps button{min-height:84px}
+#root .pl-bench{gap:12px;padding-top:20px}
+#root .pl-side{display:contents}
+#root .pl-side .pl-lead{margin:0;order:-3}#root .pl-side h2{order:-4}#root .pl-tray{order:-2;margin:0;gap:10px}#root .pl-paper-side{order:-1}
+#root .pl-meter,#root .pl-side .pl-row{margin:0}
+#root .pl-piece{min-height:48px;padding:.4rem .9rem;font-size:1rem}
+#root .pl-paper{gap:7px;padding:12px;grid-template-columns:minmax(0,1fr) 84px}
+#root .pl-slot:not(.pl-on){min-height:44px}#root .pl-slot.pl-contact:not(.pl-on){min-height:98px}
+}
+}
+@media print{#root .pl-bench{display:none}}
+/* motion */
+@media (prefers-reduced-motion:no-preference){
+#root :is(.pl-btn,.pl-piece,main[data-view=quiz] .pill,main[data-view=quiz] .quiz-options button){transition:transform .3s var(--spring),background-color .2s}
+#root :is(.pl-btn,.pl-piece,.pill,.quiz-options button):active{transition-duration:.06s}
+#root .dock svg{transition:transform .35s var(--spring)}
+#root .dock button:active svg{transform:scale(.75)}
+#root .pl-steps button[aria-pressed=true]{animation:pl-hop .5s var(--spring)}
+#root .pl-fan .polaroid{transition:transform .6s var(--spring)}
+#root .pl-meter i{transition:transform .6s var(--spring)}
+#root .pl-word span{animation:pl-drop .75s var(--spring) backwards;animation-delay:calc(var(--i)*70ms)}
+#root .pl-word span.pl-jump{animation:pl-jelly .65s var(--spring)}
+#root .pl-slot.pl-land{animation:pl-land .5s var(--spring)}
+#root .pl-stamp,#root .pl-sheet.pl-hit b{animation:pl-stamp .45s cubic-bezier(.3,0,.2,1)}
+#root .pl-paper.pl-done,#root .pl-sheet.pl-hit{animation:pl-thud .35s .22s ease-out}
+#root main[data-view=quiz] .right{animation:pl-pop .45s var(--spring)}
+#root main[data-view=quiz] .wrong{animation:pl-nudge .3s ease-out}
+#root main[data-view=quiz] :is(.quiz-q,.quiz-options){animation:pl-deal .45s var(--spring)}
+#root .pl-score{animation:pl-pop2 .65s var(--spring)}
+#root .site-header{view-transition-name:site-header}
+#root .dock{view-transition-name:dock}
+::view-transition-old(root){animation:none}
+::view-transition-new(root){animation:pl-grow .45s cubic-bezier(.3,.1,.2,1)}
+}
+@keyframes pl-hop{0%{transform:translateY(12px) scale(1.06,.86)}}
+@keyframes pl-drop{0%{transform:translateY(-45%) scaleY(1.25)}}
+@keyframes pl-jelly{0%{transform:scale(1.18,.62)}30%{transform:scale(.86,1.2) translateY(-8%)}}
+@keyframes pl-land{0%{transform:scale(1.07,.8);background:var(--c)}}
+@keyframes pl-stamp{0%{transform:rotate(9deg) scale(2.6);opacity:0}60%{opacity:1}}
+@keyframes pl-thud{40%{transform:translateY(7px) rotate(.5deg)}}
+@keyframes pl-pop{0%{transform:scale(.92)}}
+@keyframes pl-pop2{0%{transform:scale(.5)}}
+@keyframes pl-nudge{25%{transform:translateX(-9px)}75%{transform:translateX(7px)}}
+@keyframes pl-deal{0%{transform:translateX(46px)}}
+@keyframes pl-grow{from{clip-path:circle(0 at var(--grow-x) var(--grow-y))}to{clip-path:circle(150vmax at var(--grow-x) var(--grow-y))}}
