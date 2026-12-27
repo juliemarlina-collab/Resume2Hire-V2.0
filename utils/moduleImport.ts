@@ -41,9 +41,31 @@ function parseJobReply(raw:string){
   return parseSmartImport(JSON.stringify({jobTitle:(found.title||'').trim(),company:(found.company||'').trim(),jobRequirements:requirements,keywords:keywords.map(t=>({text:t,category:category(t)})),entries:[]}));
 }
 
+// A student sometimes pastes the request itself, or the request followed by the reply.
+const BLANK_FORM='This is the request (the blank form), not your AI’s answer. Paste the request into your AI chat together with your job ad or documents, send it, then copy the reply the AI writes back and paste that here.';
+const isBlank=(text:string)=>/:\s*(\.{3}|…)\s*$/.test(text);
+function jsonBlocks(text:string){
+  const found:string[]=[];let depth=0,start=-1,quoted=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(quoted){if(c==='\\')i++;else if(c==='"')quoted=false;continue;}
+    if(c==='"'&&depth)quoted=true;
+    else if(c==='{'){if(!depth++)start=i;}
+    else if(c==='}'&&depth&&!--depth)found.push(text.slice(start,i+1));
+  }
+  return found;
+}
+
 export function moduleItems(mode:ModuleId,raw:string):ReviewItem[]{
+  if(raw.includes('Return ONLY one valid JSON object for Module')){
+    const blocks=jsonBlocks(raw);
+    if(blocks.length<2)throw Error(BLANK_FORM);
+    raw=blocks[blocks.length-1];
+  }
   const parsed=mode==='A'?parseJobReply(raw):parseSmartImport(raw);
-  const items=buildReviewItems(parsed).filter(i=>mode==='A'?i.kind!=='entry':i.kind==='entry'&&i.sources.some(s=>s.type===(mode==='B'?'Certificate':'Previous resume')));
+  const all=buildReviewItems(parsed);
+  const items=all.filter(i=>!isBlank(i.text)).filter(i=>mode==='A'?i.kind!=='entry':i.kind==='entry'&&i.sources.some(s=>s.type===(mode==='B'?'Certificate':'Previous resume')));
+  if(!items.length&&all.some(i=>isBlank(i.text)))throw Error(BLANK_FORM);
   if(!items.length)throw Error(mode==='A'?'No job-ad information found.':'No entries with the required source found. Use this module’s JSON request.');
   return items;
 }
